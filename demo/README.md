@@ -9,7 +9,7 @@ difference is the quality of the instructions handed to the coding agent.
 
 | | `before/` | `after/` |
 | --- | --- | --- |
-| Findings | 14 | 0 |
+| Findings | 15 | 0 |
 | Exit code | 1 | 0 |
 | `CLAUDE.md` | 206 lines | 68 lines |
 
@@ -46,6 +46,8 @@ is not a strawman — every problem in it is one a real repository grows.
 - **Vague pointers**: "follow the existing pattern", "do it the usual way",
   "match the style guide", with no link or path to follow.
   → `KTL003` blind references
+- **Committed once, never revisited.** See the note on KTL004 below.
+  → `KTL004` init fossilization
 - **A task packet with no definition of done.** "Clean up the checkout flow.
   The checkout code has gotten messy. Please refactor it and make it nicer."
   → `KTL101` missing acceptance criteria
@@ -79,11 +81,50 @@ Note that `after/` is *not* the result of deleting information. The
 long-form conventions moved to `docs/architecture/`; only the duplicated and
 the unactionable content is gone.
 
-## Rules not covered here
+## A note on KTL004
 
-`KTL004` (init fossilization) depends on the Git history of the file under
-check, so it cannot be staged inside a checked-in fixture directory. It is
-not part of this demo.
+`KTL004` (init fossilization) fires on `before/CLAUDE.md`, but for a reason
+worth understanding before you rely on it: the rule reads Git history, and it
+triggers when a `CLAUDE.md` has at most one commit while the surrounding
+repository has many. The fixture was added in a single commit, so it qualifies.
+
+That means this particular finding is a property of *this repository's*
+history, not of the file's contents. Edit `before/CLAUDE.md` a second time and
+the finding disappears. All seven other findings are content-only and stable.
+
+## Layout
+
+```
+before/   instruction files only, as they usually grow
+after/    the same instructions after acting on katalint
+app/      a small but real Python service the instructions describe
+ab/       harness for running an agent against each instruction set
+capture/  the still image used in posts
+posts/    unpublished drafts
+```
+
+`before/` and `after/` hold no source code. `app/` is the code: five modules,
+eleven passing tests, and the shared `discount_cases.json` fixture. The links
+in `after/CLAUDE.md` resolve against `app/`.
+
+## The A/B run
+
+`ab/` runs a real coding agent against each instruction set and measures the
+difference, instead of asserting one.
+
+```bash
+./demo/ab/setup.sh    # app + before -> dist/run-a,  app + after -> dist/run-b
+#  ... run an agent in each ...
+./demo/ab/verify.sh   # measure both
+```
+
+`setup.sh` asserts the two `src/` and `tests/` trees are byte-identical before
+the agents start, so the instruction set is the only variable. `verify.sh`'s
+load-bearing check runs the **original, unmodified** test suite against
+whatever each agent produced — an agent that broke the public signature fails
+it even if the suite it edited is green.
+
+Results from the run on 2026-07-27, with caveats: [ab/RESULTS.md](ab/RESULTS.md).
 
 ## Assets
 

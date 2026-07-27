@@ -24,7 +24,7 @@
 **1/**
 > 同じタスク、同じリポジトリ。違うのは「エージェントに渡す指示書」だけ。
 >
-> 左は 14 findings / exit 1、右は 0 findings / exit 0。
+> 左は 15 findings / exit 1、右は 0 findings / exit 0。
 >
 > AGENTS.md・CLAUDE.md・タスクパケット・引き継ぎメモをlintするCLI「katalint」を作りました。
 

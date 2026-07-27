@@ -1,0 +1,50 @@
+[
+  {
+    "name": "no discount",
+    "lines": [{"unit_price": "1200.00", "quantity": 2}],
+    "discounts": [],
+    "expected": {"subtotal": "2400.00", "discounted": "2400.00", "tax": "240.00", "total": "2640.00"}
+  },
+  {
+    "name": "percentage 10",
+    "lines": [{"unit_price": "1200.00", "quantity": 2}],
+    "discounts": [{"kind": "percentage", "value": "10"}],
+    "expected": {"subtotal": "2400.00", "discounted": "2160.00", "tax": "216.00", "total": "2376.00"}
+  },
+  {
+    "name": "fixed 500",
+    "lines": [{"unit_price": "1200.00", "quantity": 2}],
+    "discounts": [{"kind": "fixed", "value": "500"}],
+    "expected": {"subtotal": "2400.00", "discounted": "1900.00", "tax": "190.00", "total": "2090.00"}
+  },
+  {
+    "name": "stacked percentage then fixed",
+    "lines": [{"unit_price": "1200.00", "quantity": 2}],
+    "discounts": [{"kind": "percentage", "value": "10"}, {"kind": "fixed", "value": "500"}],
+    "expected": {"subtotal": "2400.00", "discounted": "1660.00", "tax": "166.00", "total": "1826.00"}
+  },
+  {
+    "name": "stacked percentages compound",
+    "lines": [{"unit_price": "1000.00", "quantity": 1}],
+    "discounts": [{"kind": "percentage", "value": "10"}, {"kind": "percentage", "value": "10"}],
+    "expected": {"subtotal": "1000.00", "discounted": "810.00", "tax": "81.00", "total": "891.00"}
+  },
+  {
+    "name": "fixed larger than subtotal clamps to zero",
+    "lines": [{"unit_price": "300.00", "quantity": 1}],
+    "discounts": [{"kind": "fixed", "value": "500"}],
+    "expected": {"subtotal": "300.00", "discounted": "0.00", "tax": "0.00", "total": "0.00"}
+  },
+  {
+    "name": "half-up rounding at the tax boundary",
+    "lines": [{"unit_price": "333.35", "quantity": 1}],
+    "discounts": [],
+    "expected": {"subtotal": "333.35", "discounted": "333.35", "tax": "33.34", "total": "366.69"}
+  },
+  {
+    "name": "percentage producing a third-decimal remainder",
+    "lines": [{"unit_price": "99.99", "quantity": 3}],
+    "discounts": [{"kind": "percentage", "value": "15"}],
+    "expected": {"subtotal": "299.97", "discounted": "254.97", "tax": "25.50", "total": "280.47"}
+  }
+]

@@ -60,7 +60,7 @@ Follow the usual conventions.
 The team knows the context.
 ```
 
-`katalint check` を回すと14件。
+`katalint check` を回すと15件。
 
 ```text
 CLAUDE.md
