@@ -1,29 +1,32 @@
 #!/usr/bin/env bash
-# Materialise the two arms of the A/B experiment.
+# Materialise the arms of the A/B experiment.
 #
-#   ./demo/ab/setup.sh
+#   ./demo/ab/setup.sh          # 3 replicates per arm (default)
+#   REPLICATES=1 ./demo/ab/setup.sh
 #
-# Both arms start from an identical copy of demo/app. The only difference is
-# which instruction set is dropped on top:
+# Every replicate starts from an identical copy of demo/app. The only
+# difference between the arms is which instruction set is dropped on top:
 #
-#   demo/dist/run-a/   demo/app + demo/before/  (unlinted instructions)
-#   demo/dist/run-b/   demo/app + demo/after/   (katalint-clean instructions)
+#   demo/dist/run-a1 .. run-aN   demo/app + demo/before/  (unlinted)
+#   demo/dist/run-b1 .. run-bN   demo/app + demo/after/   (katalint-clean)
 #
-# Each arm is its own git repository so the agent's changes can be diffed.
+# Each replicate is its own git repository so the agent's changes can be
+# diffed against a known starting point.
 
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEMO="$(cd "${HERE}/.." && pwd)"
 DIST="${DEMO}/dist"
+REPLICATES="${REPLICATES:-3}"
 
-rm -rf "${DIST}/run-a" "${DIST}/run-b"
 mkdir -p "${DIST}"
 
 materialise() {
   local arm="$1" instructions="$2"
   local dest="${DIST}/${arm}"
 
+  rm -rf "${dest}"
   cp -R "${DEMO}/app" "${dest}"
   find "${dest}" -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/null || true
   find "${dest}" -name '.pytest_cache' -type d -prune -exec rm -rf {} + 2>/dev/null || true
@@ -42,21 +45,31 @@ materialise() {
   echo "  ${arm}  <- demo/app + demo/${instructions}"
 }
 
-echo "materialising arms:"
-materialise run-a before
-materialise run-b after
+echo "materialising ${REPLICATES} replicate(s) per arm:"
+for i in $(seq 1 "${REPLICATES}"); do
+  materialise "run-a${i}" before
+  materialise "run-b${i}" after
+done
 
 echo
-echo "identical source trees:"
-if diff -r -q "${DIST}/run-a/src" "${DIST}/run-b/src" >/dev/null; then
-  echo "  src/   identical"
-else
-  echo "  src/   DIFFERENT -- the experiment is invalid" >&2
-  exit 1
-fi
-if diff -r -q "${DIST}/run-a/tests" "${DIST}/run-b/tests" >/dev/null; then
-  echo "  tests/ identical"
-else
-  echo "  tests/ DIFFERENT -- the experiment is invalid" >&2
-  exit 1
-fi
+echo "checking every replicate is byte-identical to demo/app:"
+fail=0
+for i in $(seq 1 "${REPLICATES}"); do
+  for arm in "run-a${i}" "run-b${i}"; do
+    for tree in src tests; do
+      if ! diff -r -q -x __pycache__ -x .pytest_cache \
+           "${DEMO}/app/${tree}" "${DIST}/${arm}/${tree}" >/dev/null; then
+        echo "  ${arm}/${tree}  DIFFERS from demo/app -- the experiment is invalid" >&2
+        fail=1
+      fi
+    done
+  done
+done
+[ "${fail}" -eq 0 ] || exit 1
+echo "  all src/ and tests/ trees identical"
+
+echo
+echo "instruction sets differ as intended:"
+for arm in "run-a1" "run-b1"; do
+  printf '  %-8s CLAUDE.md %s lines\n' "${arm}" "$(wc -l < "${DIST}/${arm}/CLAUDE.md" | tr -d ' ')"
+done
