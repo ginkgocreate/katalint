@@ -11,7 +11,7 @@ difference is the quality of the instructions handed to the coding agent.
 | --- | --- | --- |
 | Findings | 15 | 0 |
 | Exit code | 1 | 0 |
-| `CLAUDE.md` | 206 lines | 68 lines |
+| `CLAUDE.md` | 206 lines | 71 lines |
 
 ## Run it
 
@@ -66,13 +66,13 @@ is not a strawman — every problem in it is one a real repository grows.
 
 The same information, restructured so that an agent can act on it.
 
-- `CLAUDE.md` drops to 68 lines by deleting what the formatter already owns
+- `CLAUDE.md` drops to 71 lines by deleting what the formatter already owns
   and linking to `pyproject.toml` instead.
 - What survives is what tooling cannot enforce: the layering rule, the
   idempotency-key invariant that caused a duplicate-charge incident, and the
   tax-rounding constraint.
 - Every vague pointer becomes a real path or link.
-- The task packet names one outcome, four bounded files, testable acceptance
+- The task packet names one outcome, a bounded set of files, testable acceptance
   criteria, and three commands that verify it.
 - The handoff document carries all five required fields, including two
   honestly stated open risks.
