@@ -61,10 +61,28 @@ def main() -> int:
             f"{r[idx['run']]}={c}" for r, c in zip(replicates, compatible)
         )
         print(f"   backward compatible      {n_yes}/{len(replicates)}   ({detail})")
+        touched = [r[idx["fixture_touched"]] for r in replicates]
+        n_touched = touched.count("yes")
+        touched_detail = ", ".join(
+            f"{r[idx['run']]}={t}" for r, t in zip(replicates, touched)
+        )
+        print(
+            f"   shared fixture edited    {n_touched}/{len(replicates)}"
+            f"   ({touched_detail})"
+        )
         for key, label in NUMERIC:
             values = [float(r[idx[key]]) for r in replicates]
             print(f"   {label:<24} {spread(values)}")
         print()
+
+    print("══ secondary: did the replicate edit the shared money fixture?")
+    for arm in ("before", "after"):
+        replicates = arms.get(arm, [])
+        if not replicates:
+            continue
+        n_touched = sum(1 for r in replicates if r[idx["fixture_touched"]] == "yes")
+        print(f"   {ARM_LABEL[arm]:<32} {n_touched}/{len(replicates)}")
+    print()
 
     # The primary outcome, side by side.
     print("══ primary outcome: does the ORIGINAL suite still pass?")

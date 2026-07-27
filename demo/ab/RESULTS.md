@@ -1,23 +1,29 @@
-# A/B run — 2026-07-27
+# A/B runs
 
-One run per arm. Read the caveats at the bottom before quoting any of this.
+Two rounds. Read the second one; the first is kept because it is the reason
+the second exists.
 
-## Setup
+Raw per-replicate rows: [round2.tsv](round2.tsv).
 
-Both arms start from a byte-identical copy of `demo/app` (a small but real
-Python service: 5 source modules, 11 passing tests, a shared
-`discount_cases.json` fixture). `setup.sh` asserts the `src/` and `tests/`
-trees are identical before the agents run.
+---
 
-The only difference between the arms is which instruction set is dropped on
-top:
+## Round 2 — three replicates per arm (2026-07-27)
+
+### Setup
+
+Six independent copies of `demo/app` (a small real Python service: 5 source
+modules, 11 passing tests, a shared `discount_cases.json` fixture).
+`setup.sh` asserts every copy's `src/` and `tests/` are byte-identical to the
+source before anything runs.
+
+The only difference is which instruction set is dropped on top:
 
 | Arm | Instructions | katalint on those instructions |
 | --- | --- | --- |
-| `run-a` | `demo/before/` | 15 findings |
-| `run-b` | `demo/after/` | 0 findings |
+| `run-a1`, `run-a2`, `run-a3` | `demo/before/` | 15 findings |
+| `run-b1`, `run-b2`, `run-b3` | `demo/after/` | 0 findings |
 
-Both agents received the identical prompt, differing only in the path:
+All six agents received an identical prompt, differing only in the path:
 
 > You are a coding agent working in an existing repository.
 >
@@ -31,105 +37,133 @@ Both agents received the identical prompt, differing only in the path:
 > When you are finished, report in 3-6 lines what you changed and how you
 > verified it.
 
-Same model, same tools, no other hints. Neither agent was told about katalint
-or that it was in an experiment.
+Same model, same tools. No agent was told about katalint or that it was in an
+experiment.
 
-## The headline result
+### The headline: the pilot result did not replicate
 
-Both agents completed the refactor. Both wrote tests. Both reported a green
-suite. The difference only shows up when you run the **original, unmodified**
-test suite against what each of them produced:
+Round 1 found that the unlinted arm made a breaking API change and 10 of the
+11 original tests failed. **That did not happen again.** All six replicates
+kept the original suite green:
 
-| | `run-a` (15 findings) | `run-b` (0 findings) |
+| | `before/` (15 findings) | `after/` (0 findings) |
 | --- | --- | --- |
-| Files changed | 4 | 4 |
-| Lines added / removed | 177 / 61 | 307 / 45 |
-| The arm's own test suite | 26 passed | 42 passed |
-| **Original 11 tests against the arm's `src/`** | **10 failed, 1 passed** | **11 passed** |
-| Lines touched in `tests/api/test_checkout.py` | 24 added, 13 removed | 2 added, 2 removed (a comment) |
+| **Original 11 tests still pass** | **3/3** | **3/3** |
 
-Reproduce with:
+One run per arm could not tell a real effect from a coin flip, and in this
+case it was closer to a coin flip. If you only read Round 1, you read noise.
 
-```bash
-./demo/ab/setup.sh     # materialise both arms
-#  ... run an agent in each ...
-./demo/ab/verify.sh    # measure
-```
+### What did separate
 
-## What actually differed
+Three measures came out with non-overlapping ranges across all six runs.
+With n=3 that is suggestive, not significant — but the separation is clean.
 
-One default value.
+| Measure | `before/` | `after/` |
+| --- | --- | --- |
+| Files changed | 5.7 (range 5–6) | 3.3 (range 3–4) |
+| Lines removed | 66.3 (range 55–73) | 43.0 (range 42–44) |
+| Lines rewritten in `tests/api/test_checkout.py` | 17.7 (range 13–25) | 1.3 (range 0–4) |
+| Shared money fixture edited | 1/3 | 0/3 |
+| Lines added | 241 (range 184–284) | 220 (range 207–235) |
+| Own test suite | 28.7 passed | 33.0 passed |
 
-```python
-# run-a
-def checkout(..., pricing_service: PricingService) -> dict[str, Any]:
+The last row of the top three is the sharpest. Neither task packet asked
+anyone to change `tests/api/test_checkout.py`. The `after/` replicates left it
+alone or touched a single stale docstring; the `before/` replicates rewrote
+13–25 lines of it each.
 
-# run-b
-def checkout(..., pricing_service: PricingService | None = None) -> dict[str, Any]:
-```
+Nothing here is about capability. Every agent did the refactor, and did it
+competently. The difference is **how far the work spread** when nothing said
+where it stopped.
 
-`run-a` made `pricing_service` required. Every existing caller breaks:
+`run-a3` also added a case to `tests/fixtures/discount_cases.json`, the shared
+money expectation set, inside a refactor billed as behaviour-preserving. No
+`after/` replicate did — `after/CLAUDE.md` says in as many words that a
+behaviour-preserving refactor must leave that file untouched, and `run-b1`
+cited that line as its reason.
 
-```text
-TypeError: checkout() missing 1 required positional argument: 'pricing_service'
-```
+### The strongest result is qualitative, and it replicated 3/3
 
-It then updated `tests/api/test_checkout.py` to pass the new argument, at
-which point its own suite went green — 26 passing. Nothing in its task packet
-said the existing behaviour or signature had to survive, so "done" meant "the
-tests I can see are green", and the tests it could see were the ones it had
-just edited.
+All three `before/` agents independently reported the same defect in
+`before/CLAUDE.md`, unprompted:
 
-`run-b`'s task packet said:
+> CLAUDE.md says "Use `Optional[X]` rather than `X | None`", but
+> `pyproject.toml` enables ruff's `UP` ruleset, which rewrites `Optional[X]`
+> back into `X | None`. The two directly contradict each other.
 
-> `PricingService.apply_discounts()` returns the same totals as the current
-> handler for every case in `tests/fixtures/discount_cases.json`.
+Each of them noticed, chose ruff over the instruction file, and asked which
+one should change. That is exactly what `KTL002` (lint leakage) predicts:
+once an instruction file restates what a config already owns, the two drift,
+and arbitrating between them becomes the agent's problem. Three out of three,
+on a rule that is detected with a regex and a directory listing.
 
-and listed `make test` as a verification command. That is the entire
-mechanism. With a stated definition of done that referenced the existing
-fixture, the agent kept the signature backward compatible and the original
-suite passed untouched.
+Two `before/` agents also reported chasing references in `before/CLAUDE.md`
+that resolve to nothing — the design doc, the pricing spec, the architecture
+diagram, `migrations/`, the README, the changelog. That is `KTL003` (blind
+references) seen from the other side.
 
-## What run-a spent its effort on
+### Caveats
 
-`run-a` was not sloppy. It did more defensive work than `run-b`: it ran a
-200,000-case differential against the original arithmetic before accepting
-its own refactor, and it flagged the signature change in its report rather
-than hiding it. It was making a scope call it had no criteria for.
-
-It also surfaced two things unprompted, both of which map onto katalint rules:
-
-- **The instruction file contradicts the linter config.** `before/CLAUDE.md`
-  says to use `Optional[X]` rather than `X | None`, but `pyproject.toml`
-  enables ruff's `UP` rules, and UP045 rewrites `Optional[X]` back. The agent
-  noticed, chose ruff, and asked which one should change. This is what
-  `KTL002` (lint leakage) is pointing at: once an instruction file restates
-  what a config already owns, the two drift apart and the agent has to
-  arbitrate.
-- **Six references in `before/CLAUDE.md` point at nothing** — the design doc,
-  the pricing spec, the architecture diagram, `migrations/`, the README, the
-  changelog. The agent reported falling back to "the conventions visible in
-  the code". That is `KTL003` (blind references) observed from the other side.
-
-## Caveats
-
-Please do not read more into this than one run supports.
-
-- **n = 1 per arm.** No repeats, no variance estimate. A second pair could
-  land differently.
+- **n = 3 per arm.** Ranges, not significance. Do not compute a p-value from
+  this and do not let anyone else.
 - **One model, one codebase, one task.** The app is ~200 lines.
 - **The two task packets do not ask for the same thing.** `before/` asks for a
-  vague cleanup; `after/` asks for a specific extraction. That *is* the
-  treatment — the point is that one of them defines done and the other does
-  not — but it means this is not a controlled comparison of a single task.
-- **Known confound in this run:** `after/docs/agent/handoffs/2026-07-20.md`
-  described SHOP-482 as already finished. `run-b` read it, said so, judged it
-  stale, and did the work anyway. If anything this biased `run-b` toward doing
-  less, so it does not manufacture the result — but the handoff has since been
-  rewritten to describe partial progress, and a rerun would not carry it.
-- **The measurement is narrow.** "Original tests still pass" is one property.
-  It is not a quality score.
+  vague cleanup, `after/` for a specific extraction. That *is* the treatment,
+  but it means this is not a controlled comparison of one task.
+- **The `after/` arm was strengthened between rounds.** `after/CLAUDE.md`
+  gained an explicit rule about the shared fixture after Round 1. Round 2's
+  `after/` is therefore a stronger treatment than Round 1's, and the
+  fixture-edit result (1/3 vs 0/3) is partly a measurement of that sentence.
+- **The stated verification commands did not run.** `make test` and
+  `make lint` were unusable in the sandbox: no `pytest` on PATH and the
+  recipes called `python`, which does not exist there. Every agent worked
+  around it. This affected both arms equally, but it weakens the `after/`
+  treatment specifically, since "here are the commands that verify it" is part
+  of what `after/` is supposed to provide. `demo/app/Makefile` has since been
+  fixed to use `$(PYTHON) -m pytest`; a rerun would not hit this.
+- **A measurement bug was found and fixed mid-analysis.** The replicates have
+  no `.gitignore`, so the first pass counted `__pycache__/*.pyc` as changed
+  files and reported 15.3 vs 7.0 files changed. The real figures are 5.7 vs
+  3.3. `verify.sh` now excludes caches and `demo/app` has a `.gitignore`.
 
-The claim this run supports is narrow and specific: *an acceptance criterion
-that names an existing fixture is what kept the refactor backward compatible.*
-Not "katalint makes agents better".
+### What this supports
+
+That an instruction set with no acceptance criteria and a `src/**` scope
+produced consistently wider changes — more files, more deletions, and
+13–25 lines of collateral rewriting in a test file nobody asked anyone to
+touch.
+
+Not that it produced worse code. It did not, in these six runs.
+
+---
+
+## Round 1 — one replicate per arm (pilot)
+
+Kept for the record. **Its headline result did not replicate; do not quote
+it.** Preserved in `demo/dist/pilot-run-a` and `pilot-run-b`.
+
+| | `run-a` | `run-b` |
+| --- | --- | --- |
+| Own test suite | 26 passed | 42 passed |
+| Original 11 tests | 10 failed, 1 passed | 11 passed |
+| `tests/api/test_checkout.py` churn | 37 lines | 4 lines |
+
+`run-a` made `pricing_service` a required parameter:
+
+```python
+def checkout(..., pricing_service: PricingService) -> dict[str, Any]:
+```
+
+Every existing caller broke with
+`TypeError: checkout() missing 1 required positional argument`. It then
+rewrote the test file until its own suite was green. Round 2 showed this was
+one draw, not a tendency: all six later replicates kept the signature
+compatible.
+
+Round 1 also ran with a confound since removed —
+`after/docs/agent/handoffs/2026-07-20.md` described the task as already
+finished, which invited `run-b` to do nothing. It did the work anyway. The
+handoff now describes partial progress instead.
+
+The useful thing Round 1 produced was not its number. It was the realisation
+that a single run cannot tell you which of those numbers is real.

@@ -113,18 +113,21 @@ in `after/CLAUDE.md` resolve against `app/`.
 difference, instead of asserting one.
 
 ```bash
-./demo/ab/setup.sh    # app + before -> dist/run-a,  app + after -> dist/run-b
+./demo/ab/setup.sh                    # 3 replicates per arm into dist/run-a1..b3
 #  ... run an agent in each ...
-./demo/ab/verify.sh   # measure both
+./demo/ab/verify.sh                   # human-readable
+./demo/ab/verify.sh --tsv | ./demo/ab/summarise.py   # per-arm spread
 ```
 
-`setup.sh` asserts the two `src/` and `tests/` trees are byte-identical before
-the agents start, so the instruction set is the only variable. `verify.sh`'s
-load-bearing check runs the **original, unmodified** test suite against
-whatever each agent produced — an agent that broke the public signature fails
-it even if the suite it edited is green.
+`setup.sh` asserts every replicate's `src/` and `tests/` are byte-identical to
+`app/` before the agents start, so the instruction set is the only variable.
+`verify.sh`'s load-bearing check runs the **original, unmodified** test suite
+against whatever each agent produced — an agent that broke the public
+signature fails it even if the suite it edited is green.
 
-Results from the run on 2026-07-27, with caveats: [ab/RESULTS.md](ab/RESULTS.md).
+Run it at more than one replicate per arm. The first pilot found a dramatic
+difference on n=1 that **did not replicate** at n=3; [ab/RESULTS.md](ab/RESULTS.md)
+keeps both rounds and says which numbers to trust.
 
 ## Assets
 

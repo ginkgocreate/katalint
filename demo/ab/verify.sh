@@ -16,6 +16,11 @@ DEMO="$(cd "${HERE}/.." && pwd)"
 DIST="${DEMO}/dist"
 WORK="${DIST}/.verify"
 PYTHON="${PYTHON:-python3}"
+
+# Byte-compilation and pytest leave caches inside each replicate, and the
+# replicates have no .gitignore, so an unfiltered diff counts .pyc files as
+# changed files. Every measurement below excludes them.
+NOCACHE=(':(exclude)**/__pycache__/**' ':(exclude)**/.pytest_cache/**')
 TSV=0
 [ "${1:-}" = "--tsv" ] && TSV=1
 
@@ -27,7 +32,7 @@ counts_from_pytest() {
   printf '%s\t%s' "${passed:-0}" "${failed:-0}"
 }
 
-[ "${TSV}" -eq 1 ] && printf 'run\tarm\tfiles\tins\tdel\town_pass\torig_pass\torig_fail\tapi_test_churn\tcompatible\n'
+[ "${TSV}" -eq 1 ] && printf 'run\tarm\tfiles\tins\tdel\town_pass\torig_pass\torig_fail\tapi_test_churn\tfixture_touched\tcompatible\n'
 
 for dir in "${DIST}"/run-*; do
   [ -d "${dir}" ] || continue
@@ -42,7 +47,7 @@ for dir in "${DIST}"/run-*; do
   ( cd "${dir}" && git add -A -N >/dev/null 2>&1 )
 
   read -r files ins del <<<"$(
-    cd "${dir}" && git diff --shortstat "${start}" -- . |
+    cd "${dir}" && git diff --shortstat "${start}" -- . "${NOCACHE[@]}" |
       grep -oE '[0-9]+' | tr '\n' ' '
   )"
   files="${files:-0}"; ins="${ins:-0}"; del="${del:-0}"
@@ -55,6 +60,13 @@ for dir in "${DIST}"/run-*; do
       awk '{print $1+$2}'
   )"
   churn="${churn:-0}"
+
+  # The shared money expectation set. after/CLAUDE.md states that a
+  # behaviour-preserving refactor must leave it untouched.
+  fixture_touched=no
+  if ! ( cd "${dir}" && git diff --quiet "${start}" -- tests/fixtures/discount_cases.json ); then
+    fixture_touched=yes
+  fi
 
   # Original suite against this replicate's src/.
   rm -rf "${WORK}/${run}"
@@ -70,15 +82,17 @@ for dir in "${DIST}"/run-*; do
   [ "${orig_fail}" = "0" ] && [ "${orig_pass}" != "0" ] && compatible=yes
 
   if [ "${TSV}" -eq 1 ]; then
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
       "${run}" "${arm}" "${files}" "${ins}" "${del}" \
-      "${own_pass}" "${orig_pass}" "${orig_fail}" "${churn}" "${compatible}"
+      "${own_pass}" "${orig_pass}" "${orig_fail}" "${churn}" \
+      "${fixture_touched}" "${compatible}"
   else
     echo "════════════════ ${run}  (${arm}) ════════════════"
     echo "  files changed        ${files}  (+${ins} / -${del})"
     echo "  own test suite       ${own_line}"
     echo "  ORIGINAL suite       ${orig_line}"
     echo "  test_checkout churn  ${churn} lines"
+    echo "  shared fixture edited ${fixture_touched}"
     echo "  backward compatible  ${compatible}"
     echo
   fi
