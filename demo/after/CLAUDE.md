@@ -49,6 +49,9 @@ These have caused production incidents. Treat them as hard constraints.
   in `src/worker/`.
 - The worker has its own test suite: `make test-worker`. Run it when you touch
   a shared dependency.
+- `tests/fixtures/discount_cases.json` is the shared expectation set for money.
+  A change in pricing behaviour goes into that fixture first and into the code
+  second; a refactor that claims to preserve behaviour must leave it untouched.
 
 ## Database changes
 
