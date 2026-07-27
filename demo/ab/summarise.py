@@ -23,10 +23,15 @@ NUMERIC = [
     ("api_test_churn", "test_checkout.py churn"),
 ]
 
+# CLAUDE.md carries the config smells (KTL001-KTL004); docs/agent/ carries
+# the workflow smells (KTL101-KTL104). The 2x2 varies them independently.
 ARM_LABEL = {
-    "before": "before/  (unlinted instructions)",
-    "after": "after/   (katalint-clean)",
+    "neither": "a  neither cleaned      (config dirty, workflow dirty)",
+    "config-only": "c  config only         (config CLEAN, workflow dirty)",
+    "workflow-only": "d  workflow only       (config dirty, workflow CLEAN)",
+    "both": "b  both cleaned        (config CLEAN, workflow CLEAN)",
 }
+ARM_ORDER = ("neither", "config-only", "workflow-only", "both")
 
 
 def spread(values: list[float]) -> str:
@@ -50,7 +55,7 @@ def main() -> int:
     for row in data:
         arms.setdefault(row[idx["arm"]], []).append(row)
 
-    for arm in ("before", "after"):
+    for arm in ARM_ORDER:
         replicates = arms.get(arm, [])
         if not replicates:
             continue
@@ -76,7 +81,7 @@ def main() -> int:
         print()
 
     print("══ secondary: did the replicate edit the shared money fixture?")
-    for arm in ("before", "after"):
+    for arm in ARM_ORDER:
         replicates = arms.get(arm, [])
         if not replicates:
             continue
@@ -86,13 +91,47 @@ def main() -> int:
 
     # The primary outcome, side by side.
     print("══ primary outcome: does the ORIGINAL suite still pass?")
-    for arm in ("before", "after"):
+    for arm in ARM_ORDER:
         replicates = arms.get(arm, [])
         if not replicates:
             continue
         n_yes = sum(1 for r in replicates if r[idx["compatible"]] == "yes")
         print(f"   {ARM_LABEL[arm]:<32} {n_yes}/{len(replicates)}")
+
+    if all(arm in arms for arm in ARM_ORDER):
+        print()
+        factorial_effects(arms, idx)
     return 0
+
+
+def factorial_effects(arms: dict[str, list[list[str]]], idx: dict[str, int]) -> None:
+    """Main effects of each factor, averaged over the levels of the other.
+
+    Cleaning config means arms c and b; cleaning workflow means arms d and b.
+    A negative effect is a reduction. With n=3 per cell these are descriptive
+    differences of means -- there is no error term worth quoting.
+    """
+
+    def mean_of(arm: str, key: str) -> float:
+        return statistics.mean(float(r[idx[key]]) for r in arms[arm])
+
+    print("══ main effects (2x2, descriptive only -- n=3 per cell)")
+    print(f"   {'measure':<24} {'config':>9} {'workflow':>10}   which dominates")
+    for key, label in NUMERIC:
+        a, b, c, d = (mean_of(x, key) for x in ("neither", "both", "config-only", "workflow-only"))
+        # config clean = {c, b}; config dirty = {a, d}
+        config_effect = (c + b) / 2 - (a + d) / 2
+        # workflow clean = {d, b}; workflow dirty = {a, c}
+        workflow_effect = (d + b) / 2 - (a + c) / 2
+        if abs(config_effect) < 0.05 and abs(workflow_effect) < 0.05:
+            verdict = "neither"
+        elif abs(workflow_effect) >= 2 * abs(config_effect):
+            verdict = "workflow"
+        elif abs(config_effect) >= 2 * abs(workflow_effect):
+            verdict = "config"
+        else:
+            verdict = "comparable"
+        print(f"   {label:<24} {config_effect:>+9.1f} {workflow_effect:>+10.1f}   {verdict}")
 
 
 if __name__ == "__main__":

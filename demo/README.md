@@ -107,27 +107,35 @@ posts/    unpublished drafts
 eleven passing tests, and the shared `discount_cases.json` fixture. The links
 in `after/CLAUDE.md` resolve against `app/`.
 
-## The A/B run
+## The experiment
 
-`ab/` runs a real coding agent against each instruction set and measures the
-difference, instead of asserting one.
+`ab/` runs real coding agents against each instruction set and measures the
+difference, instead of asserting one. It is a 2x2: `CLAUDE.md` clean or not,
+`docs/agent/` clean or not — which are exactly katalint's two rule families.
 
 ```bash
-./demo/ab/setup.sh                    # 3 replicates per arm into dist/run-a1..b3
+./demo/ab/setup.sh                    # 3 replicates x 4 arms into dist/run-a1..d3
 #  ... run an agent in each ...
 ./demo/ab/verify.sh                   # human-readable
-./demo/ab/verify.sh --tsv | ./demo/ab/summarise.py   # per-arm spread
+./demo/ab/verify.sh --tsv | ./demo/ab/summarise.py   # per-arm spread + main effects
 ```
 
 `setup.sh` asserts every replicate's `src/` and `tests/` are byte-identical to
-`app/` before the agents start, so the instruction set is the only variable.
-`verify.sh`'s load-bearing check runs the **original, unmodified** test suite
-against whatever each agent produced — an agent that broke the public
-signature fails it even if the suite it edited is green.
+`app/` before the agents start. `verify.sh`'s load-bearing check runs the
+**original, unmodified** test suite against whatever each agent produced — an
+agent that broke the public signature fails it even if the suite it edited is
+green.
 
-Run it at more than one replicate per arm. The first pilot found a dramatic
-difference on n=1 that **did not replicate** at n=3; [ab/RESULTS.md](ab/RESULTS.md)
-keeps both rounds and says which numbers to trust.
+Results across 14 runs: [ab/RESULTS.md](ab/RESULTS.md). Arm definitions and
+per-arm finding counts: [ab/arms.md](ab/arms.md).
+
+Three things worth knowing before you cite any of it:
+
+- The dramatic n=1 pilot result **did not replicate**. Twelve later runs
+  showed no difference in correctness at all.
+- What did separate is scope: the workflow surface (task packet) drove it,
+  about 3.7x more than `CLAUDE.md` did.
+- n=3 per cell. Differences of means, not significance.
 
 ## Assets
 

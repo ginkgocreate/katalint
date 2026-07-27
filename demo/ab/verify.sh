@@ -38,8 +38,10 @@ for dir in "${DIST}"/run-*; do
   [ -d "${dir}" ] || continue
   run="$(basename "${dir}")"
   case "${run}" in
-    run-a*) arm=before ;;
-    run-b*) arm=after ;;
+    run-a*) arm=neither ;;
+    run-b*) arm=both ;;
+    run-c*) arm=config-only ;;
+    run-d*) arm=workflow-only ;;
     *) continue ;;
   esac
 
