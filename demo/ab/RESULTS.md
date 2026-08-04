@@ -1,8 +1,8 @@
 # Does linting the instructions change what the agent does?
 
-An attempt to measure it rather than assert it. Three rounds, 14 agent runs.
-Read Round 3; the earlier rounds are kept because they are the reason Round 3
-is shaped the way it is.
+An attempt to measure it rather than assert it. Three rounds, 14 agent runs,
+all executed on 2026-07-27. Read Round 3; the earlier rounds are kept because
+they are the reason Round 3 is shaped the way it is.
 
 - Arm definitions and findings per arm: [arms.md](arms.md)
 - Raw rows: [round2-ab.tsv](round2-ab.tsv), [round3-factorial.tsv](round3-factorial.tsv)
