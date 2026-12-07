@@ -49,12 +49,14 @@ class DocumentationScopeTests(unittest.TestCase):
                 "KTL002",
                 "KTL003",
                 "KTL004",
+                "KTL007",
+                "KTL008",
                 "KTL101",
                 "KTL102",
                 "KTL103",
                 "KTL104",
             ],
-            active_rule_ids[:8],
+            active_rule_ids[:10],
         )
 
     def test_adr_freezes_scope_and_exclusions(self) -> None:
