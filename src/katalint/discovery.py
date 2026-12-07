@@ -4,7 +4,7 @@ import re
 from typing import Literal, Sequence
 
 
-TargetKind = Literal["config", "task", "handoff", "unknown"]
+TargetKind = Literal["config", "skill", "task", "handoff", "unknown"]
 
 CONFIG_FILES = {"AGENTS.md", "AGENTS.override.md", "CLAUDE.md"}
 DEFAULT_TARGET_PATTERNS = (
@@ -12,6 +12,7 @@ DEFAULT_TARGET_PATTERNS = (
     "AGENTS.override.md",
     "CLAUDE.md",
     ".claude/agents/*.md",
+    ".claude/skills/*/SKILL.md",
     ".agent/tasks/**/*.md",
     "docs/agent/tasks/**/*.md",
     ".agent/handoffs/**/*.md",
@@ -79,6 +80,9 @@ def classify_target(absolute_path: Path, relative_path: Path) -> TargetKind:
         frontmatter_type = _read_frontmatter_type(absolute_path)
         return frontmatter_type if frontmatter_type in {"task", "handoff"} else "unknown"
 
+    if _is_skill_path(relative_path):
+        return "skill"
+
     if _is_config_path(relative_path):
         return "config"
 
@@ -122,6 +126,18 @@ def _is_config_path(relative_path: Path) -> bool:
         relative_path.suffix == ".md"
         and parent.name == "agents"
         and parent.parent.name == ".claude"
+    )
+
+
+def _is_skill_path(relative_path: Path) -> bool:
+    # Claude Code skills: `.claude/skills/<skill-name>/SKILL.md`. The pair may
+    # sit under a nested-repo prefix (Claude Code loads nested skills too).
+    skill_dir = relative_path.parent
+    skills_dir = skill_dir.parent
+    return (
+        relative_path.name == "SKILL.md"
+        and skills_dir.name == "skills"
+        and skills_dir.parent.name == ".claude"
     )
 
 

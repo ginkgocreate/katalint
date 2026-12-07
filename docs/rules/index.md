@@ -17,6 +17,8 @@ katalint rule IDs use the `KTL` prefix.
 | KTL002 | config | Lint Leakage | agent config files | warning | lint, format, and style vocabulary plus existing config files |
 | KTL003 | config | Blind References | agent config files | warning | vague references without nearby URL, path, or explanation |
 | KTL004 | config | Init Fossilization | AGENTS.md, CLAUDE.md | warning | low update count in Git history while repository keeps changing |
+| KTL007 | config | Skill Metadata | .claude/skills/*/SKILL.md | warning | frontmatter missing, empty or over-long description, invalid or mismatched name |
+| KTL008 | config | Skill Bloat | .claude/skills/*/SKILL.md | warning | line count |
 | KTL101 | workflow | Missing Acceptance Criteria | task packets | error | missing accepted section aliases |
 | KTL102 | workflow | Missing Verification Command | task packets | error | missing verification section or command vocabulary |
 | KTL103 | workflow | Missing Handoff Fields | handoff documents | error | required handoff fields absent |

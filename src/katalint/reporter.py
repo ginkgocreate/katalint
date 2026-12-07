@@ -13,6 +13,8 @@ RULE_SLUGS = {
     "KTL002": "lint-leakage",
     "KTL003": "blind-references",
     "KTL004": "init-fossilization",
+    "KTL007": "skill-metadata",
+    "KTL008": "skill-bloat",
     "KTL101": "missing-acceptance-criteria",
     "KTL102": "missing-verification-command",
     "KTL103": "missing-handoff-fields",

@@ -2,6 +2,18 @@
 
 All notable changes to katalint are documented here.
 
+## 0.2.0 - 2026-12-07
+
+### Added
+
+- Claude Code skills: discovery now picks up `.claude/skills/*/SKILL.md`
+  (and nested `<subdir>/.claude/skills/*/SKILL.md` when passed explicitly) as a
+  new `skill` target kind.
+- KTL007 Skill Metadata: reports missing frontmatter, a missing, empty, or
+  over-long `description`, and a `name` that breaks the Agent Skills naming
+  rules or does not match its directory.
+- KTL008 Skill Bloat: reports SKILL.md files longer than 500 lines.
+
 ## 0.1.1 - 2026-07-19
 
 First release published to PyPI. (The v0.1.0 GitHub release predated the

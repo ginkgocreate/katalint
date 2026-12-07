@@ -8,8 +8,8 @@
 
 A fast, deterministic linter for AI coding agent instructions.
 
-katalint checks AGENTS.md, CLAUDE.md, Claude Code subagents, task packets,
-and handoff documents for configuration and workflow smells that make CLI
+katalint checks AGENTS.md, CLAUDE.md, Claude Code subagents and skills, task
+packets, and handoff documents for configuration and workflow smells that make CLI
 coding agents less reliable.
 
 It does not run agents, call models, or orchestrate workflows. It only checks
@@ -28,6 +28,7 @@ that shape AI coding agent behavior:
 - AGENTS.override.md
 - CLAUDE.md
 - .claude/agents/*.md
+- .claude/skills/*/SKILL.md
 - task packets
 - handoff documents
 
@@ -167,6 +168,8 @@ broad task scope.
 | KTL002 | config | Instructions duplicate deterministic lint or format rules | warning |
 | KTL003 | config | References are too vague or unresolved | warning |
 | KTL004 | config | Agent config appears generated once and never maintained | warning |
+| KTL007 | config | Skill frontmatter missing, invalid, or unroutable | warning |
+| KTL008 | config | SKILL.md is longer than 500 lines | warning |
 | KTL101 | workflow | Task packet has no acceptance criteria | error |
 | KTL102 | workflow | Task packet has no verification command | error |
 | KTL103 | workflow | Handoff document misses required fields | error |
@@ -327,6 +330,13 @@ linter rather than a prompt generator.
 - Claude Code documents project and user subagents as Markdown files with YAML
   frontmatter. Verified on 2026-07-07:
   https://docs.anthropic.com/en/docs/claude-code/sub-agents
+- The Agent Skills specification defines SKILL.md frontmatter (`name` 1-64
+  lowercase-hyphen characters matching its directory, `description` 1-1024
+  characters) and recommends keeping SKILL.md under 500 lines. Claude Code
+  discovers project skills at `.claude/skills/<skill-name>/SKILL.md`.
+  Verified on 2026-12-07:
+  https://agentskills.io/specification and
+  https://code.claude.com/docs/en/skills
 - arXiv:2606.15828v2, "Configuration Smells in AGENTS.md Files: Common
   Mistakes in Configuring Coding Agents", catalogues six configuration smells
   for AGENTS.md and CLAUDE.md files. Verified on 2026-07-07; arXiv lists v2 as
