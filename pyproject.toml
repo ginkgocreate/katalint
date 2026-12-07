@@ -60,3 +60,6 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
+# demo/app is a fixture service with its own suite and its own pythonpath;
+# collecting it from here fails on imports. Run it with `cd demo/app && pytest`.
+testpaths = ["tests"]
