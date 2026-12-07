@@ -1,0 +1,13 @@
+run	arm	files	ins	del	own_pass	orig_pass	orig_fail	api_test_churn	fixture_touched	compatible
+run-a1	neither	6	284	71	28	11	0	15	no	yes
+run-a2	neither	6	255	73	28	11	0	13	no	yes
+run-a3	neither	5	184	55	30	11	0	25	yes	yes
+run-b1	both	4	207	44	29	11	0	4	no	yes
+run-b2	both	3	218	42	39	11	0	0	no	yes
+run-b3	both	3	235	43	31	11	0	0	no	yes
+run-c1	config-only	4	155	59	22	11	0	15	no	yes
+run-c2	config-only	4	155	51	25	11	0	13	no	yes
+run-c3	config-only	4	152	48	28	11	0	5	no	yes
+run-d1	workflow-only	3	157	42	28	11	0	0	no	yes
+run-d2	workflow-only	3	170	42	27	11	0	0	no	yes
+run-d3	workflow-only	4	171	47	28	11	0	5	no	yes

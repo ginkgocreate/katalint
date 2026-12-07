@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>katalint before/after</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#151b23; --panel2:#0f151c; --line:#242c37;
+    --fg:#c9d3df; --dim:#7d8b9c; --white:#eef3f9;
+    --red:#f0616d; --amber:#e3b341; --green:#4ec98a; --blue:#6cb6ff; --violet:#b291f5;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);}
+  body{
+    width:1600px;height:900px;overflow:hidden;
+    font-family:"Hiragino Sans","Helvetica Neue",-apple-system,sans-serif;
+    color:var(--fg);
+    padding:26px 36px 20px;
+    display:flex;flex-direction:column;gap:16px;
+  }
+  .mono{font-family:"SFMono-Regular","JetBrains Mono",Menlo,Consolas,monospace}
+
+  header{display:flex;align-items:baseline;gap:18px;flex:0 0 auto}
+  .brand{font-size:28px;font-weight:700;color:var(--white);letter-spacing:-.5px}
+  .brand span{color:var(--violet)}
+  .tag{font-size:16.5px;color:var(--dim)}
+  .rule-pill{margin-left:auto;font-size:14px;color:var(--dim);border:1px solid var(--line);
+    border-radius:99px;padding:5px 14px}
+
+  .grid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:24px;min-height:0}
+  .col{display:flex;flex-direction:column;gap:12px;min-height:0}
+
+  .colhead{display:flex;align-items:center;gap:10px;font-size:18.5px;font-weight:700}
+  .colhead .dot{width:11px;height:11px;border-radius:50%}
+  .before .colhead{color:var(--red)} .before .dot{background:var(--red)}
+  .after  .colhead{color:var(--green)} .after .dot{background:var(--green)}
+  .colhead small{font-weight:400;font-size:15px;color:var(--dim);margin-left:2px}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:11px;
+    overflow:hidden;display:flex;flex-direction:column;min-height:0}
+  .card .bar{background:var(--panel2);border-bottom:1px solid var(--line);
+    padding:7px 13px;font-size:12.5px;color:var(--dim);display:flex;gap:8px;align-items:center}
+  .card .bar b{color:var(--fg);font-weight:500}
+  .card pre{padding:12px 15px;font-size:13px;line-height:1.5;white-space:pre-wrap;
+    overflow:hidden;color:var(--fg)}
+  .file{flex:0 0 auto}
+  .term{flex:1;min-height:0}
+  .term pre{font-size:13.5px;line-height:1.56}
+
+  .c-com{color:var(--dim)}
+  .c-h{color:var(--blue);font-weight:600}
+  .c-warn{color:var(--amber)}
+  .c-err{color:var(--red)}
+  .c-ok{color:var(--green)}
+  .c-path{color:var(--white)}
+  .c-prompt{color:var(--violet)}
+
+  .foot{flex:0 0 auto;display:flex;align-items:center;gap:12px;font-size:15px}
+  .badge{border-radius:8px;padding:6px 14px;font-weight:700;font-size:15px}
+  .before .badge{background:rgba(240,97,109,.14);color:var(--red);border:1px solid rgba(240,97,109,.35)}
+  .after  .badge{background:rgba(78,201,138,.14);color:var(--green);border:1px solid rgba(78,201,138,.35)}
+  .foot .note{color:var(--dim);font-size:14px}
+
+  footer{flex:0 0 auto;display:flex;align-items:center;gap:14px;font-size:13.5px;color:var(--dim)}
+  footer .sep{color:var(--line)}
+  footer b{color:var(--fg);font-weight:500}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">kata<span>lint</span></div>
+  <div class="tag">同じタスク、同じリポジトリ。違うのは「エージェントに渡す指示書」だけ。</div>
+  <div class="rule-pill mono">deterministic · no model calls · no network</div>
+</header>
+
+<div class="grid">
+
+  <!-- ================= BEFORE ================= -->
+  <div class="col before">
+    <div class="colhead"><span class="dot"></span>そのまま渡す<small>／ katalint なし</small></div>
+
+    <div class="card file">
+      <div class="bar mono">📄 <b>docs/agent/tasks/refactor-checkout.md</b></div>
+      <pre class="mono"><span class="c-h"># Clean up the checkout flow</span>
+
+The checkout code has gotten messy.
+Please refactor it and make it nicer.
+
+<span class="c-h">## Scope</span>
+- src/**
+- tests/**
+- Also touch anything else in the
+  repository that needs it.
+
+<span class="c-h">## Notes</span>
+Follow the usual conventions.
+The team knows the context.</pre>
+    </div>
+
+    <div class="card term">
+      <div class="bar mono">▶ <b>demo/before</b></div>
+      <pre class="mono"><span class="c-prompt">$</span> katalint check
+
+<span class="c-path">CLAUDE.md</span>
+  <span class="c-warn">warning KTL001</span> config/context-bloat
+  <span class="c-warn">warning KTL002</span> config/lint-leakage
+  <span class="c-warn">warning KTL003</span> config/blind-references          <span class="c-com">×4</span>
+  <span class="c-warn">warning KTL004</span> config/init-fossilization
+<span class="c-path">docs/agent/handoffs/2026-07-20.md</span>
+  <span class="c-err">error   KTL103</span> workflow/missing-handoff-fields  <span class="c-com">×5</span>
+<span class="c-path">docs/agent/tasks/refactor-checkout.md</span>
+  <span class="c-err">error   KTL101</span> workflow/missing-acceptance-criteria
+  <span class="c-err">error   KTL102</span> workflow/missing-verification-command
+  <span class="c-warn">warning KTL104</span> workflow/scope-too-wide</pre>
+    </div>
+
+    <div class="foot">
+      <div class="badge">15 findings · exit 1</div>
+      <div class="note">CLAUDE.md は 206 行</div>
+    </div>
+  </div>
+
+  <!-- ================= AFTER ================= -->
+  <div class="col after">
+    <div class="colhead"><span class="dot"></span>katalint を通してから渡す<small>／ 指摘を直した後</small></div>
+
+    <div class="card file">
+      <div class="bar mono">📄 <b>docs/agent/tasks/refactor-checkout.md</b></div>
+      <pre class="mono"><span class="c-h"># Extract the discount calculation
+# out of the checkout handler</span>
+
+<span class="c-h">## Scope</span>
+- src/api/checkout.py
+- src/services/pricing.py
+- tests/services/test_pricing.py
+
+<span class="c-h">## Acceptance Criteria</span>
+- checkout.py no longer contains discount
+  arithmetic; it calls apply_discounts()
+- Same totals for every case in
+  tests/fixtures/discount_cases.json
+- Tax rounding unchanged (half-up, 2dp)
+
+<span class="c-h">## Verification</span>
+- pytest -q tests/services/test_pricing.py
+- make test
+- make lint</pre>
+    </div>
+
+    <div class="card term">
+      <div class="bar mono">▶ <b>demo/after</b></div>
+      <pre class="mono"><span class="c-prompt">$</span> katalint check
+<span class="c-prompt">$</span> echo exit=$?
+<span class="c-ok">exit=0</span>
+
+<span class="c-com">受け入れ条件・検証コマンド・スコープが揃い、
+指摘は 0 件。エージェントは「どこまでやれば
+終わりか」を推測しなくてよくなる。</span></pre>
+    </div>
+
+    <div class="foot">
+      <div class="badge">0 findings · exit 0</div>
+      <div class="note">CLAUDE.md は 71 行</div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <b class="mono">pip install katalint</b>
+  <span class="sep">|</span>
+  <span class="mono">github.com/ginkgocreate/katalint</span>
+  <span class="sep">|</span>
+  <span>※ ターミナル出力は実際の実行結果。同一ルールの繰り返しは ×N に集約し、Suggestion 行は省略しています。</span>
+</footer>
+
+</body>
+</html>

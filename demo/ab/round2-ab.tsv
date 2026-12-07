@@ -1,0 +1,7 @@
+run	arm	files	ins	del	own_pass	orig_pass	orig_fail	api_test_churn	fixture_touched	compatible
+run-a1	before	6	284	71	28	11	0	15	no	yes
+run-a2	before	6	255	73	28	11	0	13	no	yes
+run-a3	before	5	184	55	30	11	0	25	yes	yes
+run-b1	after	4	207	44	29	11	0	4	no	yes
+run-b2	after	3	218	42	39	11	0	0	no	yes
+run-b3	after	3	235	43	31	11	0	0	no	yes
