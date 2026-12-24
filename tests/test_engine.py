@@ -197,7 +197,7 @@ def test_cli_explain_reads_existing_docs_and_handles_unknown_ids() -> None:
     assert existing_result.exit_code == EXIT_OK
     assert "# KTL001: Context Bloat" in existing_result.output
     assert unknown_result.exit_code == EXIT_OK
-    assert "KTL999 is 未実装/予約" in unknown_result.output
+    assert "KTL999 is reserved or not implemented" in unknown_result.output
 
 
 def test_cli_explain_falls_back_to_packaged_rule_docs(tmp_path: Path, monkeypatch) -> None:

@@ -132,7 +132,7 @@ def explain(rule_id: str) -> None:
     normalized_rule_id = rule_id.upper()
     doc = _find_rule_doc(normalized_rule_id)
     if doc is None:
-        typer.echo(f"{normalized_rule_id} is 未実装/予約.")
+        typer.echo(f"{normalized_rule_id} is reserved or not implemented.")
         raise typer.Exit(EXIT_OK)
 
     typer.echo(doc.read_text(encoding="utf-8"))

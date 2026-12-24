@@ -140,6 +140,7 @@ katalint discovers these files by default:
 - AGENTS.override.md
 - CLAUDE.md
 - .claude/agents/*.md
+- .claude/skills/*/SKILL.md
 - .agent/tasks/**/*.md
 - docs/agent/tasks/**/*.md
 - .agent/handoffs/**/*.md
@@ -225,8 +226,7 @@ integers are reported as configuration usage errors (exit code 2).
 
 ## CI usage
 
-GitHub Actions usage for a repository that installs katalint from its local
-checkout:
+A minimal GitHub Actions workflow for your repository:
 
 ```yaml
 name: katalint
@@ -238,19 +238,15 @@ jobs:
   katalint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - run: python -m pip install -e ".[dev]"
-      - run: pytest -q
-      - run: python -m build
+      - run: python -m pip install katalint
       - run: katalint check
 ```
 
-This repository dogfoods that workflow in `.github/workflows/katalint.yml`.
-Published-package consumers can use the same command after installing katalint
-with their package manager.
+This repository also lints itself in `.github/workflows/katalint.yml`.
 
 For pre-commit, use the local hook shape in
 `docs/examples/pre-commit-config.yaml`.
@@ -298,26 +294,9 @@ Then pass `--baseline katalint-baseline.json` or set `baseline:` in
 - Rule explanations before autofix
 - One public linter interface, even though rules are grouped internally
 
-## Roadmap
+## License
 
-| Phase | PR | Outcome |
-| --- | --- | --- |
-| Phase 0 | PR-0 | README, ADR, and rule catalogue fix the scope |
-| Phase 1 | PR-1 to PR-2 | CLI target discovery and finding/reporting foundation |
-| Phase 2 | PR-3 | Deterministic configuration-smell rules |
-| Phase 3 | PR-4 | Deterministic workflow-smell rules |
-| Phase 4 | PR-5 to PR-6 | Configuration, suppressions, CI examples, and dogfooding |
-| Phase 5 | PR-7+ | Optional scaffold commands and experimental features |
-
-v0.1.0 includes the deterministic linter surface through PR-6. Scaffold/init
-commands remain outside v0.1.0 so the project keeps its first impression as a
-linter rather than a prompt generator.
-
-## Release
-
-- Version: 0.1.0
-- License: MIT
-- Changelog: `CHANGELOG.md`
+MIT. See `CHANGELOG.md` for release notes.
 
 ## References
 
