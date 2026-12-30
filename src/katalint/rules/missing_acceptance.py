@@ -5,6 +5,7 @@ from typing import ClassVar
 
 from katalint.discovery import TargetKind
 from katalint.findings import Finding, FindingCategory, FindingSeverity
+from katalint.rules._markdown import collect_headings
 from katalint.rules.base import Rule
 
 RULE_ID = "KTL101"
@@ -30,8 +31,15 @@ class MissingAcceptanceCriteriaRule(Rule):
         "Acceptance Criteria",
         "Done When",
         "Definition of Done",
+        "Success Criteria",
+        "Completion Criteria",
+        "Expected Outcome",
+        "Expected Outcomes",
         "完了条件",
         "受け入れ条件",
+        "受入条件",
+        "達成条件",
+        "成功条件",
     )
 
     def check(self, file: Path) -> list[Finding]:
@@ -40,41 +48,9 @@ class MissingAcceptanceCriteriaRule(Rule):
         except OSError:
             return []
 
-        accepted = {heading.strip().lower() for heading in self.ACCEPTED_HEADINGS}
-
-        in_fence = False
-        fence_marker = ""
-        for raw_line in text.splitlines():
-            line = raw_line.strip()
-
-            # Toggle fenced-code-block state on ``` or ~~~ fences. Headings that
-            # appear inside a fenced code block are examples, not real sections,
-            # so they must not suppress the finding.
-            if not in_fence and (line.startswith("```") or line.startswith("~~~")):
-                in_fence = True
-                fence_marker = line[:3]
-                continue
-            if in_fence:
-                if line.startswith(fence_marker):
-                    in_fence = False
-                continue
-
-            if not line.startswith("#"):
-                continue
-
-            hashes_end = 0
-            while hashes_end < len(line) and line[hashes_end] == "#":
-                hashes_end += 1
-
-            rest = line[hashes_end:]
-            # A heading requires the hashes to be followed by whitespace (or end of line).
-            if rest and not rest[0].isspace():
-                continue
-
-            # Strip the optional closing hash sequence of an ATX heading so that
-            # "## Acceptance Criteria ##" matches "Acceptance Criteria".
-            heading_text = rest.strip().rstrip("#").strip().lower()
-            if heading_text in accepted:
+        accepted = {heading.strip().casefold() for heading in self.ACCEPTED_HEADINGS}
+        for heading in collect_headings(text, normalize=True):
+            if heading.casefold() in accepted:
                 return []
 
         return [

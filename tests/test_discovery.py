@@ -42,7 +42,7 @@ def test_default_discovery_classifies_targets_by_path_and_frontmatter(tmp_path: 
         "AGENTS.override.md": "config",
         "CLAUDE.md": "config",
         "docs/agent/handoffs/2026-07-07.md": "handoff",
-        "docs/agent/tasks/missing-frontmatter.md": "unknown",
+        "docs/agent/tasks/missing-frontmatter.md": "task",
     }
 
 
@@ -54,15 +54,17 @@ def test_absent_agents_override_is_not_an_error(tmp_path: Path) -> None:
     assert paths_by_kind(targets) == {"AGENTS.md": "config"}
 
 
-def test_task_and_handoff_paths_without_frontmatter_are_unknown(tmp_path: Path) -> None:
+def test_task_and_handoff_paths_without_frontmatter_infer_kind_from_path(tmp_path: Path) -> None:
     write_file(tmp_path / ".agent/tasks/no-frontmatter.md", "# Task shaped path\n")
     write_file(tmp_path / "docs/agent/handoffs/no-frontmatter.md", "# Handoff shaped path\n")
+    write_file(tmp_path / "docs/agent/tasks/README.md", "# Directory index\n")
 
     targets = discover_targets(root=tmp_path)
 
     assert paths_by_kind(targets) == {
-        ".agent/tasks/no-frontmatter.md": "unknown",
-        "docs/agent/handoffs/no-frontmatter.md": "unknown",
+        ".agent/tasks/no-frontmatter.md": "task",
+        "docs/agent/handoffs/no-frontmatter.md": "handoff",
+        "docs/agent/tasks/README.md": "unknown",
     }
 
 
@@ -107,7 +109,7 @@ def test_cli_check_list_targets_outputs_path_and_kind(tmp_path: Path, monkeypatc
     assert result.output.splitlines() == [
         ".agent/tasks/fix.md\ttask",
         "AGENTS.md\tconfig",
-        "docs/agent/tasks/no-frontmatter.md\tunknown",
+        "docs/agent/tasks/no-frontmatter.md\ttask",
     ]
 
 

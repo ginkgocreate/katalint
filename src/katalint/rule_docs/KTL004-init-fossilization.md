@@ -61,9 +61,13 @@ v0 emits one warning when all of these conditions are true:
 - the file is tracked by Git
 - the repository has at least `min_repo_commits` commits
 - the file appears in `max_file_commits` or fewer commits
+- at least `min_repo_commits - 1` repository commits have landed since the file's
+  most recent commit (so a newly added file in an existing repository is not
+  immediately flagged)
 
-Files outside Git repositories, untracked files, and young repositories are
-skipped.
+Files outside Git repositories, untracked files, shallow clones without history,
+and young repositories are skipped. In GitHub Actions, pass `fetch-depth: 0` to
+`actions/checkout` so Git history is available to KTL004.
 
 ## Suggested remediation
 

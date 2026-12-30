@@ -100,6 +100,9 @@ def check(
             _print_targets(targets)
             raise typer.Exit(EXIT_OK)
 
+        if paths is not None:
+            _warn_explicit_unknown_files(paths, targets, root)
+
         rules = load_rules()
         _configure_rules(rules, config)
         findings = _run_rules(targets, rules, config)
@@ -141,6 +144,33 @@ def explain(rule_id: str) -> None:
 def _print_targets(targets: list[Target]) -> None:
     for target in targets:
         typer.echo(f"{target.path.as_posix()}\t{target.kind}")
+
+
+def _warn_explicit_unknown_files(
+    explicit_paths: list[Path],
+    targets: list[Target],
+    root: Path,
+) -> None:
+    explicit_files: set[str] = set()
+    resolved_root = root.resolve()
+    for raw_path in explicit_paths:
+        candidate = (raw_path if raw_path.is_absolute() else root / raw_path).resolve()
+        if not candidate.is_file():
+            continue
+        try:
+            explicit_files.add(candidate.relative_to(resolved_root).as_posix())
+        except ValueError:
+            continue
+
+    for target in targets:
+        posix_path = target.path.as_posix()
+        if target.kind == "unknown" and posix_path in explicit_files:
+            typer.echo(
+                f"warning: skipped '{posix_path}' (unknown document kind; add "
+                "'type: task' or 'type: handoff' YAML frontmatter, place it under "
+                "docs/agent/tasks/ or docs/agent/handoffs/, or check AGENTS.md/CLAUDE.md).",
+                err=True,
+            )
 
 
 def _target_paths(

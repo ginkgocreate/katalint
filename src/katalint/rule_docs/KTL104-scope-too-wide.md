@@ -26,11 +26,14 @@ not always a mistake, so KTL104 nudges the author rather than blocking the task.
   `app/**`, `**/*`, `**/`, or a bare `*.ext` at a directory root (e.g. `*.py`).
   A directory-scoped glob such as `src/*.py` does NOT trip this signal.
 - **Repo-wide wording** -- phrases that claim the whole repository, for example
-  "entire codebase", "the whole repo", "whole repository", "all files",
-  "everything", "repo-wide", or the Japanese "全体", "すべてのファイル",
-  "全ファイル".
+  "entire codebase", "whole codebase", "the whole repo", "whole repository",
+  "entire repository", "entire project", "whole project", "all files",
+  "repo-wide", "repository-wide", or the Japanese "リポジトリ全体",
+  "コードベース全体", "プロジェクト全体", "すべてのファイル", "全ファイル".
 - **Too many files** -- enumerating more than 5 distinct file paths in a single
-  task.
+  task (excluding slash-conjunctions such as `CI/CD` or `before/after`, numeric
+  dates, and capitalized `.js` runtime/framework names in prose such as
+  `Node.js` or `Next.js`).
 
 ## Rationale
 Wide scope defeats the purpose of a task packet. Recursive globs and repo-wide
@@ -68,13 +71,13 @@ Implement a password reset flow, scoped to:
 ```
 
 ## Detection
-KTL104 is purely deterministic: it scans the raw task text with regular
-expressions and simple token counting, with no semantic understanding of the
-task. Backtick and tilde fenced code blocks, along with URLs, are stripped
-before counting file paths, so example command output and links are never
-mistaken for scope. A file is counted at most once (deduplicated by its literal
-matched string), and the rule emits at most one finding per file that lists
-every signal that tripped.
+KTL104 is purely deterministic: it strips YAML frontmatter, backtick and tilde
+fenced code blocks (3 or more markers), and inline JSDoc comments (`/** ... */`)
+first, then scans prose for broad globs, repo-wide phrases, and distinct file
+paths (with URLs stripped). Because code fences are stripped upfront, example
+configs, code snippets, and command output are not mistaken for task scope. A
+file is counted at most once (deduplicated by its literal matched string), and
+the rule emits at most one finding per file that lists every signal that tripped.
 
 ## Suggested remediation
 - Split the task into smaller task packets, each with a single focused goal.

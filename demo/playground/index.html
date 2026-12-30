@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>指示書の赤ペンデモ — katalint</title>
+<meta name="description" content="AIコーディングエージェントに渡す作業指示書をその場で赤ペン添削する触れるデモ。入力はどこにも送信されません。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="その指示書、AIに渡して大丈夫？ — katalint 赤ペンデモ">
+<meta property="og:description" content="指示書を書き換えると、その場で赤ペンの指摘が増えたり消えたりします。完了条件・確認方法・作業範囲をブラウザだけで即チェック。">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="その指示書、AIに渡して大丈夫？ — katalint 赤ペンデモ">
+<meta name="twitter:description" content="AIに渡す前の作業指示書をブラウザだけで即チェック。入力はどこにも送りません。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--desk:#c81e36;--ink:#1a1c2b;--red:#c81e36;--blue:#1539a6}
+*{box-sizing:border-box;min-width:0}
+html{overflow-x:clip}body{margin:0;background:var(--desk);color:#fff;font:500 16px/1.6 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow-x:clip;transition:background .35s}
+body.ok{--desk:var(--blue)}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}.in{max-width:1160px;margin:auto}
+h1{font-size:clamp(32px,5.4vw,52px);line-height:1.12;font-weight:900;margin:0 0 10px}h2{font-size:28px;line-height:1.25;font-weight:900;margin:0 0 18px}
+p{margin:0;max-width:42em}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;margin-top:24px;align-items:start}
+.sheet{background:#fff;color:var(--ink);box-shadow:0 14px 0 #0003;position:relative}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;border-bottom:2px solid var(--ink)}
+button,.cta a{font:700 15px/1.2 inherit;font-family:inherit;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+button:hover{background:#ffe9a8}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
+textarea{display:block;width:100%;height:440px;border:0;padding:18px 20px;font:16px/1.75 Menlo,Consolas,"Hiragino Sans",monospace;color:var(--ink);background:#fff;resize:vertical}
+.stamp{display:flex;align-items:center;gap:18px;font-weight:900;font-size:clamp(30px,4.4vw,44px);line-height:1.1;border:6px solid #fff;padding:16px 20px;transform:rotate(-2deg)}
+.stamp code{font-size:17px;font-weight:700;margin-left:auto;white-space:nowrap}
+.note{margin-top:16px;padding:12px 14px;background:#ffe9a8;color:var(--ink);border:2px solid var(--ink);font-size:14px;line-height:1.55;font-weight:700}
+.note[hidden]{display:none}
+ul{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:12px}
+li{background:#fff;color:var(--ink);padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center}
+li b{font-size:21px;line-height:1.3;font-weight:900;color:var(--red)}li span{grid-column:1;font-size:15px;overflow-wrap:anywhere}li button{grid-row:1/3;grid-column:2;background:var(--ink);color:#fff;white-space:nowrap}li button:hover{background:var(--blue)}
+li.done{background:#fff3}li.done,li.done b{color:#fff}
+.hit{animation:hit .3s}@keyframes hit{0%{transform:scale(1.25) rotate(-5deg)}100%{transform:rotate(-2deg)}}
+.res{background:#fff;color:var(--ink)}.r{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:14px;align-items:center;margin-bottom:12px;font-weight:700}
+.r div{display:flex;align-items:center;gap:12px}.r i{height:46px;background:var(--red)}.r+.r i{background:var(--blue)}.r strong{font-size:30px;font-weight:900;white-space:nowrap}
+.res small{display:block;font-size:14px;margin-top:16px;max-width:48em}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.cta code{font-size:clamp(20px,4vw,30px);font-weight:700;margin-right:auto}.cta a{display:inline-flex;align-items:center;text-decoration:none}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}textarea{height:330px}.r{grid-template-columns:minmax(0,1fr);gap:4px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="band"><div class="in">
+<h1>その指示書、AIに渡して大丈夫？</h1><p>紙を書き換えると、すぐ赤ペンが入ります。自分の作業指示書を貼ってもOK。入力はどこにも送りません。</p>
+<main><div class="sheet"><div class="bar"><button id="vague" type="button">あいまいな例</button><button id="good" type="button">直した例</button><button id="clear" type="button">白紙</button><button id="undo" type="button" disabled>元に戻す</button></div>
+<textarea id="brief" aria-label="作業指示書" spellcheck="false"></textarea></div>
+<div aria-live="polite"><div class="stamp" id="stamp"></div><div class="note" id="cfg-note" hidden></div><ul id="list"></ul></div></main></div></div>
+<div class="band res"><div class="in"><h2>指示を直すと、余計な書き換えが減りました</h2>
+<div class="r">あいまいな指示<div><i style="width:70%"></i><strong>17.7行</strong></div></div>
+<div class="r">直した指示<div><i style="width:6.7%"></i><strong>1.7行</strong></div></div>
+<small>AIに同じコードを各3回作業させ、既存テスト test_checkout.py を書き換えた行数の平均です。小規模な実験で、直した指示は作業の範囲も狭くなっています。元のテストはどちらも全て通り、コードの正しさに差はありませんでした。</small></div></div>
+<div class="band"><div class="in cta"><code>uvx katalint check</code><button id="copy" type="button">コピー</button><a href="https://github.com/ginkgocreate/katalint">GitHubで見る</a></div>
+<div class="in" style="margin-top:16px;font-size:15px">このデモは作業指示書向けの3ルール（KTL101・102・104）をブラウザ用に移したものです。本体には設定ファイル（CLAUDE.md / AGENTS.md / SKILL.md）や引継ぎ文書向けの7ルールもあります。ローカルで単体の作業指示書ファイルを検査するときは、<code>docs/agent/tasks/</code> に置くか先頭に <code>type: task</code> フロントマターを付けてください。</div></div>
+<script>{
+/*rules*/
+const HEAD=['acceptance criteria','done when','definition of done','success criteria','completion criteria','expected outcome','expected outcomes','完了条件','受け入れ条件','受入条件','達成条件','成功条件'];
+const VER=['verification','commands to run','how to test','testing','test plan','verification steps','how to verify','検証','コマンド','確認方法','確認手順','検証方法','検証手順','動作確認','テスト','テスト方法','テスト手順'];
+const STRONG=['pytest','npm test','npm run','pnpm test','pnpm run','yarn test','yarn jest','bun test','bun run','vitest','npx jest','playwright test','cypress run','deno test','make test','go test','cargo test','mvn test','./gradlew','dotnet test','swift test','flutter test','mix test','bazel test','bundle exec rspec','rspec','phpunit','ruff check','ruff format','uv run ','uvx katalint','katalint check'];
+const GEN=['build','lint','tsc','typecheck','jest','mypy','pyright','ruff','eslint','biome','ctest','rubocop','golangci-lint','clippy'];
+const NON_CMD_LANGS=new Set(['markdown','md','text','txt','json','jsonc','yaml','yml','toml','html','css','xml','csv','diff']);
+const NEG_RE=/(?:\b(?:do\s+not|don't|never|without|skip|avoid|no)\b|使わない|使用しない|実行しない|走らせない|不要|禁止)/i;
+const WIDE=['entire codebase','whole codebase','the whole repo','whole repository','entire repository','entire project','whole project','all files','repo-wide','repository-wide','リポジトリ全体','コードベース全体','プロジェクト全体','すべてのファイル','全ファイル'];
+const EXT='py|ts|tsx|js|jsx|mjs|cjs|go|rs|java|rb|css|scss|html|json|yaml|yml|toml|md|sh|c|cc|cpp|h|hpp|sql|kt|swift';
+const GLOB=[/\/\*\*|\*\*\//,/(?<![A-Za-z0-9_/.\-*])\*\.[A-Za-z0-9]+(?![A-Za-z0-9_])/];
+const JSDOC_RE=/\/\*\*(?!\/)[^*\n]*(?:\*(?!\/)[^*\n]*)*\*\//g;
+const NUM_SLASH_RE=/^\d+(?:\/\d+)+$/;
+const EXTLESS=new Set(['makefile','dockerfile','procfile','gemfile','rakefile','justfile','vagrantfile','license','changelog','codeowners']);
+const JS_NOUNS=new Set(['node.js','next.js','vue.js','nuxt.js','react.js','express.js','three.js','chart.js','d3.js','nest.js','solid.js','alpine.js','ember.js','backbone.js','moment.js','day.js','highlight.js','prism.js','mermaid.js','bun.js','deno.js','electron.js','p5.js','babylon.js','pixi.js','anime.js','hls.js','video.js','pdf.js','zone.js','core.js','popper.js','tippy.js','fuse.js','turf.js']);
+const FENCE_RE=/^[ \t]{0,3}(`{3,}|~{3,})(.*)$/;
+const SETEXT_RE=/^[ \t]{0,3}(={2,}|-{2,})[ \t]*$/;
+const NUM_PREFIX_RE=/^(?:step\s+\d+\s*[:.)\-]\s*|\(?\d+\)?\s*[.:)\-]\s*|[①-⑳]\s*)/i;
+const SUPP_RE=/<!--\s*katalint-disable\s+([^:>]+):\s*(.*?)\s*-->/g;
+const WS_RE=/[\s\x1c-\x1f\x85]/;
+
+const splitLines=t=>{if(!t)return[];const a=t.split(/\r\n|[\n\r\x0b\x0c\x1c-\x1e\x85\u2028\u2029]/);if(a.length&&a[a.length-1]==='')a.pop();return a};
+const trimPy=s=>{let i=0,j=s.length;while(i<j&&WS_RE.test(s[i]))i++;while(j>i&&WS_RE.test(s[j-1]))j--;return s.slice(i,j)};
+const fold=s=>s.normalize('NFKC')===s?s.toLowerCase():s.toLowerCase();
+function foldPy(s){let o='';for(const ch of s){if(ch==='ß')o+='ss';else if(ch==='\u0130')o+='i\u0307';else if(ch==='\u212a')o+='k';else o+=ch.toLowerCase()}return o}
+
+function stripFrontmatterLines(L){
+  if(!L.length||trimPy(L[0])!=='---')return L;
+  for(let i=1;i<L.length;i++)if(trimPy(L[i])==='---')return L.slice(i+1);
+  return L;
+}
+
+function iterFence(L){
+  const out=[];let ch=null,len=0,lang='';
+  for(const raw of L){
+    const m=raw.match(FENCE_RE);
+    if(ch===null){
+      if(m&&!(m[1][0]==='`'&&m[2].includes('`'))){
+        ch=m[1][0];len=m[1].length;
+        const tok=trimPy(m[2]).split(/[\s\x1c-\x1f\x85]+/).filter(Boolean);
+        lang=tok.length?tok[0].toLowerCase():'';
+        out.push([raw,true,null]);continue;
+      }
+      out.push([raw,false,null]);continue;
+    }
+    if(m&&m[1][0]===ch&&m[1].length>=len&&!trimPy(m[2])){
+      ch=null;len=0;lang='';out.push([raw,true,null]);continue;
+    }
+    out.push([raw,true,lang]);
+  }
+  return out;
+}
+
+function normHead(s){
+  let h=trimPy(trimPy(s).replace(/#+$/,''));
+  h=trimPy(h.replace(NUM_PREFIX_RE,''));
+  h=trimPy(h.replace(/[:：]+$/,''));
+  return h;
+}
+
+function collectHeadings(t){
+  const entries=iterFence(stripFrontmatterLines(splitLines(t)));
+  const out=[];let prev=null;
+  for(const [raw,fenced] of entries){
+    if(fenced){prev=null;continue}
+    const s=trimPy(raw);
+    if(!s){prev=null;continue}
+    if(s[0]==='#'){
+      let i=0;while(i<s.length&&s[i]==='#')i++;
+      const rest=s.slice(i);
+      if(i<=6&&(!rest||WS_RE.test(rest[0]))){
+        const title=normHead(rest);
+        if(title)out.push(title);
+        prev=null;continue;
+      }
+    }
+    if(prev!==null&&SETEXT_RE.test(raw)){
+      const title=normHead(prev);
+      if(title)out.push(title);
+      prev=null;continue;
+    }
+    prev=/^[-*+>|]/.test(s)?null:s;
+  }
+  return out;
+}
+
+function suppressed(t){
+  const set=new Set();
+  for(const m of t.matchAll(SUPP_RE)){
+    if(!trimPy(m[2]))continue;
+    for(const id of m[1].split(/[\s,]+/))if(id)set.add(id.toUpperCase());
+  }
+  return set;
+}
+const isSupp=(t,id)=>{const s=suppressed(t);return s.has('ALL')||s.has(id)};
+
+function k101(t){
+  if(isSupp(t,'KTL101'))return null;
+  const acc=new Set(HEAD.map(foldPy));
+  return collectHeadings(t).some(h=>acc.has(foldPy(h)))?null:true;
+}
+
+function k102(t){
+  if(isSupp(t,'KTL102'))return null;
+  const acc=new Set(VER.map(foldPy));
+  if(collectHeadings(t).some(h=>acc.has(foldPy(h))))return null;
+  const entries=iterFence(stripFrontmatterLines(splitLines(t)));
+  const cmd=[],prose=[];
+  for(const [line,fenced,lang] of entries){
+    if(fenced){
+      if(lang!==null&&!NON_CMD_LANGS.has(lang))cmd.push(line);
+      continue;
+    }
+    for(const m of line.matchAll(/`([^`]+)`/g))cmd.push(m[1]);
+    const s=trimPy(line);
+    if(s[0]==='$'){cmd.push(s.slice(1));continue}
+    const noCode=line.replace(/`([^`]+)`/g,' ');
+    if(!NEG_RE.test(noCode))prose.push(noCode);
+  }
+  const cc=cmd.join('\n').toLowerCase(),ap=prose.join('\n').toLowerCase();
+  if(STRONG.some(x=>cc.includes(x)||ap.includes(x))||GEN.some(x=>cc.includes(x)))return null;
+  return true;
+}
+
+function stripProse(t){
+  const out=[];
+  for(const [raw,fenced] of iterFence(stripFrontmatterLines(splitLines(t))))if(!fenced)out.push(raw);
+  return out.join('\n').replace(JSDOC_RE,' ');
+}
+
+function looksLikePath(tok,bt){
+  if(NUM_SLASH_RE.test(tok))return false;
+  if(bt||tok.startsWith('./')||tok.startsWith('../'))return true;
+  const segs=tok.split('/'),last=segs[segs.length-1];
+  if(last.includes('.')&&!last.endsWith('.'))return true;
+  return EXTLESS.has(last.toLowerCase());
+}
+
+function listFiles(prose){
+  const s=new Set();
+  const re=new RegExp('(`?)([A-Za-z0-9_.\\-]+(?:/[A-Za-z0-9_.\\-]+)+|[A-Za-z0-9_\\-]+\\.(?:'+EXT+')(?![A-Za-z0-9]))(`?)','g');
+  for(const m of prose.replace(/https?:\/\/\S+/g,'').matchAll(re)){
+    const bt=Boolean(m[1]&&m[3]);
+    const x=m[2].replace(/^`+|`+$/g,'').replace(/^[.,;:()[\]]+|[.,;:()[\]]+$/g,'');
+    if(!x)continue;
+    if(x.includes('/')){if(!looksLikePath(x,bt))continue}
+    else if(!bt&&x[0]>='A'&&x[0]<='Z'&&JS_NOUNS.has(x.toLowerCase()))continue;
+    s.add(x);
+  }
+  return [...s];
+}
+
+function k104(t){
+  if(isSupp(t,'KTL104'))return null;
+  const prose=stripProse(t),r=[];
+  for(const g of GLOB){
+    const m=prose.match(g);
+    if(m){
+      const pre=prose.slice(0,m.index).match(/[A-Za-z0-9_.\-\/]*$/)[0];
+      r.push(`「${pre+m[0]}」は広すぎ`);break;
+    }
+  }
+  const lo=prose.toLowerCase();
+  const p=WIDE.find(x=>[...x].some(c=>c.codePointAt(0)>0x2fff)?prose.includes(x):lo.includes(x.toLowerCase()));
+  if(p)r.push(`「${p}」は広すぎ`);
+  const fs=listFiles(prose);
+  if(fs.length>5){
+    const preview=fs.slice(0,4).join(', ')+(fs.length>4?' ほか':'');
+    r.push(`${fs.length}ファイルは多すぎ（目安は5つまで：${preview}）`);
+  }
+  return r.length?r:null;
+}
+/*end*/
+
+const $=i=>document.getElementById(i),A=$('brief'),NOTE=$('cfg-note');
+const VAGUE=`---
+type: task
+---
+
+# 決済まわりをきれいにする
+
+決済のコードが散らかっています。
+いい感じにリファクタしてください。
+
+## 範囲
+
+- \`src/**\`
+- \`tests/**\`
+- ほかにも必要な所があれば直してOK
+`;
+const SAMPLE_F1='- `src/api/checkout.py`\n- `src/services/pricing.py`\n- `tests/services/test_pricing.py`';
+const SAMPLE_AC='\n## 完了条件\n\n- 割引計算が checkout.py から消えている\n- 計算結果は今とまったく同じ\n';
+const SAMPLE_VC='\n## 検証\n\n- `pytest -q tests/services/test_pricing.py`\n';
+
+const isSampleDoc=t=>t.includes('決済まわりをきれいにする')||t.includes('src/api/checkout.py');
+
+function detectNonTaskDoc(t){
+  const L=splitLines(t),first=L.find(l=>trimPy(l))||'';
+  if(/^#\s*(?:CLAUDE|AGENTS)(?:\.override)?\.md\b/i.test(trimPy(first)))return 'CLAUDE.md / AGENTS.md（常駐の設定ファイル）';
+  if(trimPy(L[0]||'')==='---'){
+    let hasDesc=false,hasTypeTask=false;
+    for(let i=1;i<L.length&&trimPy(L[i])!=='---';i++){
+      if(/^description\s*:/i.test(L[i]))hasDesc=true;
+      if(/^type\s*:\s*["']?task["']?\s*$/i.test(trimPy(L[i])))hasTypeTask=true;
+      if(/^type\s*:\s*["']?handoff["']?\s*$/i.test(trimPy(L[i])))return '引継ぎ文書（type: handoff）';
+    }
+    if(hasDesc&&!hasTypeTask)return 'SKILL.md / サブエージェント定義';
+  }
+  return null;
+}
+
+function inferVerifyCmd(t){
+  if(/\b(?:tsx?|jsx?|next\.js|react|vite|package\.json|pnpm|yarn|bun)\b/i.test(t))return 'npm test';
+  if(/\b(?:cargo|\.rs\b)/i.test(t))return 'cargo test';
+  if(/\b(?:go\.mod|\.go\b)/i.test(t))return 'go test ./...';
+  return 'pytest -q';
+}
+
+const lineHasWide=l=>GLOB.some(g=>g.test(l))||WIDE.some(x=>[...x].some(c=>c.codePointAt(0)>0x2fff)?l.includes(x):l.toLowerCase().includes(x.toLowerCase()));
+
+function fix101(t){
+  const block=isSampleDoc(t)?SAMPLE_AC:'\n## 完了条件\n\n- 期待する変更結果を具体的に書く\n- 既存の動作が壊れていないこと\n';
+  return t.replace(/\s*$/,t.trim()?'\n':'')+block.replace(/^\n/,t.trim()?'\n':'');
+}
+
+function fix102(t){
+  if(isSampleDoc(t))return t.replace(/\s*$/,'\n')+SAMPLE_VC;
+  const cmd=inferVerifyCmd(t);
+  const block=`\n## 確認方法\n\n- \`${cmd}\` が通ること\n`;
+  return t.replace(/\s*$/,t.trim()?'\n':'')+block.replace(/^\n/,t.trim()?'\n':'');
+}
+
+function fix104(t){
+  if(isSampleDoc(t)){
+    const L=splitLines(t),i=L.findIndex(lineHasWide);
+    if(i<0)return t;
+    const o=[];
+    L.forEach((l,j)=>{if(j===i)o.push(SAMPLE_F1);if(!lineHasWide(l)&&!l.includes('ほかにも必要な所'))o.push(l)});
+    return o.join('\n')+'\n';
+  }
+  // Custom user text: never delete user paragraphs or inject checkout.py!
+  // Only replace broad globs / repo-wide phrases on unfenced prose lines.
+  const rawLines=splitLines(t);
+  let fmEnd=-1;
+  if(rawLines.length&&trimPy(rawLines[0])==='---'){
+    for(let i=1;i<rawLines.length;i++)if(trimPy(rawLines[i])==='---'){fmEnd=i;break}
+  }
+  const head=fmEnd>=0?rawLines.slice(0,fmEnd+1):[];
+  const body=fmEnd>=0?rawLines.slice(fmEnd+1):rawLines;
+  const entries=iterFence(body);
+  let changed=false;
+  const fixedBody=entries.map(([line,fenced])=>{
+    if(fenced)return line;
+    let next=line;
+    // Protect inline JSDoc comments before replacing globs
+    const jsdocs=[];
+    next=next.replace(JSDOC_RE,m=>{jsdocs.push(m);return `\x00JSDOC${jsdocs.length-1}\x00`});
+    next=next.replace(/[A-Za-z0-9_.\-\/]*\/\*\*[A-Za-z0-9_.\-\/*]*|\*\*\/[A-Za-z0-9_.\-\/*]*/g,()=>{changed=true;return '（対象ファイルを具体的に指定）'});
+    next=next.replace(/(?<![A-Za-z0-9_/.\-*])\*\.[A-Za-z0-9]+(?![A-Za-z0-9_])/g,()=>{changed=true;return '（対象ファイルを具体的に指定）'});
+    for(const w of WIDE){
+      const isCjk=[...w].some(c=>c.codePointAt(0)>0x2fff);
+      const re=new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),isCjk?'g':'gi');
+      if(re.test(next)){changed=true;next=next.replace(re,isCjk?'指定した対象ファイル':'the listed target files')}
+    }
+    next=next.replace(/\x00JSDOC(\d+)\x00/g,(_,k)=>jsdocs[Number(k)]);
+    return next;
+  });
+  return changed?[...head,...fixedBody].join('\n'):t;
+}
+
+const R=[
+  ['完了条件がない','どうなれば終わりか、AIには分かりません。','完了条件がある',k101,fix101,'error'],
+  ['確認方法がない','正しく直せたかを確かめる見出しやコマンドがありません。','確認方法がある',k102,fix102,'error'],
+  ['範囲が広すぎる','','範囲が絞れている',k104,fix104,'warning']
+];
+
+let hist=[],last='';
+function draw(){
+  const t=A.value,f=R.map(r=>r[3](t)),n=f.filter(Boolean).length,err=f.some((x,i)=>x&&R[i][5]==='error'),st=n?`赤ペン${n}か所`:'渡してOK';
+  const nonTask=detectNonTaskDoc(t);
+  if(nonTask){
+    NOTE.hidden=false;
+    NOTE.textContent=`💡 貼られた文書は ${nonTask} のようです。この画面は「1回ごとの作業指示書」用の3ルールだけを動かしているため、本来の検査には uvx katalint check を使ってください。`;
+  }else{
+    NOTE.hidden=true;
+    NOTE.textContent='';
+  }
+  const btnLabel=isSampleDoc(t)?'例で直す':'ひな形で直す';
+  $('list').innerHTML=R.map((r,i)=>{
+    if(!f[i])return `<li class="done"><b>○ ${r[2]}</b></li>`;
+    const canFix=i!==2||fix104(t)!==t;
+    return `<li><b>✕ ${r[0]}</b><span></span>${canFix?`<button type="button" data-i="${i}">${btnLabel}</button>`:''}</li>`;
+  }).join('');
+  [...$('list').children].forEach((li,i)=>{
+    const s=li.querySelector('span');
+    if(s)s.textContent=i===2?f[2].join('、')+'。どこまで触るかがAI任せになります。':R[i][1];
+  });
+  $('stamp').innerHTML=`${st}<code>exit ${err?1:0}</code>`;
+  document.body.classList.toggle('ok',!n);
+  if(st!==last){$('stamp').classList.remove('hit');void $('stamp').offsetWidth;$('stamp').classList.add('hit');last=st}
+  $('undo').disabled=!hist.length;
+}
+
+const set=v=>{if(v===A.value)return;hist.push(A.value);A.value=v;draw()};
+let typed=false;
+A.addEventListener('beforeinput',()=>{if(!typed){hist.push(A.value);typed=true;setTimeout(()=>typed=false,1200)}});
+A.addEventListener('input',draw);
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const o=A.value;set(R[b.dataset.i][4](o));const n=A.value;
+  let i=0,j=0;
+  while(i<o.length&&i<n.length&&o[i]===n[i])i++;
+  while(j<n.length-i&&j<o.length-i&&o[o.length-1-j]===n[n.length-1-j])j++;
+  const y=scrollY;A.focus({preventScroll:true});A.setSelectionRange(i,Math.max(i,n.length-j));
+  A.scrollTop=Math.max(0,(n.slice(0,i).split('\n').length-4)*28);scrollTo(0,y);
+});
+$('vague').onclick=()=>set(VAGUE);
+$('good').onclick=()=>set(fix102(fix101(fix104(VAGUE))));
+$('clear').onclick=()=>set('');
+$('undo').onclick=()=>{if(!hist.length)return;A.value=hist.pop();draw()};
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText('uvx katalint check');$('copy').textContent='コピーしました'}
+  catch{$('copy').textContent='選択してコピーしてください'}
+};
+A.value=VAGUE;draw();
+}</script></body></html>

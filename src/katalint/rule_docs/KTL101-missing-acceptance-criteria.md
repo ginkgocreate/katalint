@@ -26,8 +26,16 @@ error
 - `## Acceptance Criteria`
 - `## Done When`
 - `## Definition of Done`
+- `## Success Criteria`
+- `## Completion Criteria`
+- `## Expected Outcome` / `## Expected Outcomes`
 - `## 完了条件`
-- `## 受け入れ条件`
+- `## 受け入れ条件` / `## 受入条件`
+- `## 達成条件`
+- `## 成功条件`
+
+Optional leading section numbers (e.g. `## 1. 完了条件`), trailing colons, and
+Setext headings are also recognized.
 
 ## Rationale
 

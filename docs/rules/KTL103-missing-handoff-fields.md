@@ -17,25 +17,23 @@ error
 
 ## Applies to
 
-Handoff documents, classified by `type: handoff` frontmatter. Discovery reads
-the frontmatter (not the path) to decide a document's kind, so a file needs
-`type: handoff` to be linted by this rule. Handoff files typically live under:
+Handoff documents, classified either by `type: handoff` frontmatter or by
+placement under a standard handoff directory (without conflicting frontmatter or
+reserved basenames such as `README.md`, `AGENTS.md`, or `CLAUDE.md`):
 
 - `.agent/handoffs/**/*.md`
 - `docs/agent/handoffs/**/*.md`
 
-Note: a file placed in a handoff path but WITHOUT `type: handoff` frontmatter is
-currently classified as `unknown` by discovery, so this handoff-only rule will
-not run on it. Closing that path-vs-frontmatter gap is deferred to a separate
-discovery-adjustment change and tracked independently.
-
 ## Accepted section headings
 
-- `## Changed Files` / `## 変更ファイル`
-- `## Commands Run` / `## 実行コマンド`
-- `## Test Results` / `## テスト結果`
-- `## Remaining Risks` / `## 残リスク` / `## 残存リスク`
-- `## Next Action` / `## 次のアクション` / `## 次アクション`
+- `## Changed Files` / `## Files Changed` / `## Modified Files` / `## 変更ファイル` / `## 変更したファイル` / `## 対象ファイル`
+- `## Commands Run` / `## Commands Executed` / `## Verification Commands` / `## 実行コマンド` / `## 実行したコマンド` / `## 検証コマンド`
+- `## Test Results` / `## Verification Results` / `## Tests` / `## テスト結果` / `## 検証結果`
+- `## Remaining Risks` / `## Residual Risks` / `## Open Risks` / `## Known Risks` / `## Risks` / `## 残リスク` / `## 残存リスク` / `## リスク` / `## 懸念点`
+- `## Next Action` / `## Next Actions` / `## Next Steps` / `## Next Step` / `## Follow-up` / `## 次のアクション` / `## 次アクション` / `## 次のステップ` / `## 今後の対応`
+
+Optional leading section numbers (e.g. `## 1. 変更ファイル`), trailing colons, and
+Setext headings are also recognized.
 
 ## Rationale
 

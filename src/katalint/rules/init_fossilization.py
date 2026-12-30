@@ -56,6 +56,15 @@ class InitFossilizationRule(Rule):
         if file_commits is None or file_commits > self.max_file_commits:
             return []
 
+        # Avoid flagging a freshly added instruction file in a mature repository:
+        # require meaningful repository activity *after* the file's latest commit.
+        commits_since_update = _count_commits_since_last_file_update(
+            repo_root, relative_path
+        )
+        min_commits_since = max(0, self.min_repo_commits - 1)
+        if commits_since_update is None or commits_since_update < min_commits_since:
+            return []
+
         return [
             Finding(
                 rule_id=self.id,
@@ -99,6 +108,18 @@ def _count_file_commits(repo_root: Path, relative_path: Path) -> int | None:
     if output == "":
         return 0
     return len(output.splitlines())
+
+
+def _count_commits_since_last_file_update(
+    repo_root: Path, relative_path: Path
+) -> int | None:
+    last_sha = _git(
+        repo_root, "log", "-n", "1", "--format=%H", "--", relative_path.as_posix()
+    )
+    if not last_sha:
+        return None
+    output = _git(repo_root, "rev-list", "--count", f"{last_sha}..HEAD")
+    return _parse_int(output)
 
 
 def _git(cwd: Path, *args: str) -> str | None:

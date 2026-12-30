@@ -5,6 +5,7 @@ from typing import ClassVar
 
 from katalint.discovery import TargetKind
 from katalint.findings import Finding, FindingCategory, FindingSeverity
+from katalint.rules._markdown import collect_headings
 from katalint.rules.base import Rule
 
 RULE_ID = "KTL103"
@@ -21,11 +22,76 @@ class MissingHandoffFieldsRule(Rule):
 
     # (field_label, accepted_heading_aliases) in the required order.
     required_fields: ClassVar[tuple[tuple[str, frozenset[str]], ...]] = (
-        ("Changed Files", frozenset({"Changed Files", "変更ファイル"})),
-        ("Commands Run", frozenset({"Commands Run", "実行コマンド"})),
-        ("Test Results", frozenset({"Test Results", "テスト結果"})),
-        ("Remaining Risks", frozenset({"Remaining Risks", "残リスク", "残存リスク"})),
-        ("Next Action", frozenset({"Next Action", "次のアクション", "次アクション"})),
+        (
+            "Changed Files",
+            frozenset(
+                {
+                    "Changed Files",
+                    "Files Changed",
+                    "Modified Files",
+                    "変更ファイル",
+                    "変更したファイル",
+                    "対象ファイル",
+                }
+            ),
+        ),
+        (
+            "Commands Run",
+            frozenset(
+                {
+                    "Commands Run",
+                    "Commands Executed",
+                    "Verification Commands",
+                    "実行コマンド",
+                    "実行したコマンド",
+                    "検証コマンド",
+                }
+            ),
+        ),
+        (
+            "Test Results",
+            frozenset(
+                {
+                    "Test Results",
+                    "Verification Results",
+                    "Tests",
+                    "テスト結果",
+                    "検証結果",
+                }
+            ),
+        ),
+        (
+            "Remaining Risks",
+            frozenset(
+                {
+                    "Remaining Risks",
+                    "Residual Risks",
+                    "Open Risks",
+                    "Known Risks",
+                    "Risks",
+                    "残リスク",
+                    "残存リスク",
+                    "リスク",
+                    "懸念点",
+                }
+            ),
+        ),
+        (
+            "Next Action",
+            frozenset(
+                {
+                    "Next Action",
+                    "Next Actions",
+                    "Next Steps",
+                    "Next Step",
+                    "Follow-up",
+                    "次のアクション",
+                    "次アクション",
+                    "次のステップ",
+                    "今後の対応",
+                }
+            ),
+        ),
     )
 
     def check(self, file: Path) -> list[Finding]:
@@ -35,7 +101,7 @@ class MissingHandoffFieldsRule(Rule):
             return []
 
         present_headings = {
-            heading.casefold() for heading in self._collect_headings(text)
+            heading.casefold() for heading in collect_headings(text, normalize=True)
         }
 
         findings: list[Finding] = []
@@ -67,36 +133,3 @@ class MissingHandoffFieldsRule(Rule):
             )
 
         return findings
-
-    @staticmethod
-    def _collect_headings(text: str) -> list[str]:
-        headings: list[str] = []
-        in_fence = False
-        fence_marker = ""
-        for line in text.splitlines():
-            stripped = line.strip()
-
-            # Toggle fenced code blocks (``` or ~~~). Headings shown inside a
-            # fence are code examples, not real sections, so skip them.
-            if not in_fence and (stripped.startswith("```") or stripped.startswith("~~~")):
-                in_fence = True
-                fence_marker = stripped[:3]
-                continue
-            if in_fence:
-                if stripped.startswith(fence_marker):
-                    in_fence = False
-                    fence_marker = ""
-                continue
-
-            if not stripped.startswith("#"):
-                continue
-            idx = 0
-            while idx < len(stripped) and stripped[idx] == "#":
-                idx += 1
-            # Require a space after the run of '#' characters (ATX heading).
-            if idx < len(stripped) and stripped[idx] == " ":
-                heading = stripped[idx:].strip()
-                # Strip optional closing ATX hashes: "## Changed Files ##".
-                heading = heading.rstrip("#").strip()
-                headings.append(heading)
-        return headings

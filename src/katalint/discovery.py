@@ -55,30 +55,50 @@ def discover_targets(
 # Directory prefixes that hold workflow documents (task packets / handoffs).
 # A file under one of these keeps PR-1's frontmatter-driven classification and
 # is never reclassified as config purely because of its basename.
-WORKFLOW_PATH_PREFIXES = (
+TASK_PATH_PREFIXES = (
     ".agent/tasks/",
     "docs/agent/tasks/",
+)
+HANDOFF_PATH_PREFIXES = (
     ".agent/handoffs/",
     "docs/agent/handoffs/",
 )
+WORKFLOW_PATH_PREFIXES = TASK_PATH_PREFIXES + HANDOFF_PATH_PREFIXES
 
 
-def _is_under_workflow_path(relative_path: Path) -> bool:
+def _workflow_kind_from_path(relative_path: Path) -> TargetKind | None:
     posix = relative_path.as_posix()
-    return any(posix.startswith(prefix) for prefix in WORKFLOW_PATH_PREFIXES)
+    if any(posix.startswith(prefix) for prefix in TASK_PATH_PREFIXES):
+        return "task"
+    if any(posix.startswith(prefix) for prefix in HANDOFF_PATH_PREFIXES):
+        return "handoff"
+    return None
 
 
 def classify_target(absolute_path: Path, relative_path: Path) -> TargetKind:
     # Classification is location-first, which resolves the tension between a
     # config basename and a `type:` frontmatter cleanly:
-    #   1. Under a workflow directory -> task/handoff by frontmatter, else
-    #      unknown (a config-named file here is never config; PR-1 behaviour).
-    #   2. A config file by basename anywhere else -> config (frontmatter does
-    #      not turn a genuine config file into a workflow document).
+    #   1. Under a workflow directory -> honour explicit `type: task|handoff`
+    #      frontmatter first; keep unterminated frontmatter, non-workflow
+    #      frontmatter types, README.md, and config-named basenames as unknown;
+    #      otherwise infer task/handoff from the workflow directory.
+    #   2. A skill or config file by path/basename anywhere else -> skill/config.
     #   3. Otherwise -> honour an explicit task/handoff frontmatter, else unknown.
-    if _is_under_workflow_path(relative_path):
-        frontmatter_type = _read_frontmatter_type(absolute_path)
-        return frontmatter_type if frontmatter_type in {"task", "handoff"} else "unknown"
+    workflow_dir_kind = _workflow_kind_from_path(relative_path)
+    if workflow_dir_kind is not None:
+        status, frontmatter_type = _read_frontmatter_status(absolute_path)
+        if status == "unterminated":
+            return "unknown"
+        if frontmatter_type in {"task", "handoff"}:
+            return frontmatter_type
+        if frontmatter_type is not None:
+            return "unknown"
+        if (
+            relative_path.name in CONFIG_FILES
+            or relative_path.name.lower() == "readme.md"
+        ):
+            return "unknown"
+        return workflow_dir_kind
 
     if _is_skill_path(relative_path):
         return "skill"
@@ -86,7 +106,7 @@ def classify_target(absolute_path: Path, relative_path: Path) -> TargetKind:
     if _is_config_path(relative_path):
         return "config"
 
-    frontmatter_type = _read_frontmatter_type(absolute_path)
+    _, frontmatter_type = _read_frontmatter_status(absolute_path)
     return frontmatter_type if frontmatter_type in {"task", "handoff"} else "unknown"
 
 
@@ -141,27 +161,34 @@ def _is_skill_path(relative_path: Path) -> bool:
     )
 
 
-def _read_frontmatter_type(path: Path) -> str | None:
+def _read_frontmatter_status(
+    path: Path,
+) -> tuple[Literal["missing", "closed", "unterminated"], str | None]:
     try:
         lines = path.read_text(encoding="utf-8-sig").splitlines()
     except (OSError, UnicodeDecodeError):
-        return None
+        return "missing", None
 
     if not lines or lines[0].strip() != "---":
-        return None
+        return "missing", None
 
     found_type: str | None = None
     for line in lines[1:]:
         stripped = line.strip()
         if stripped == "---":
-            return found_type
+            return "closed", found_type
 
         if found_type is None:
             match = FRONTMATTER_TYPE_RE.match(stripped)
             if match:
                 found_type = match.group(1).lower()
 
-    return None
+    return "unterminated", None
+
+
+def _read_frontmatter_type(path: Path) -> str | None:
+    _, found_type = _read_frontmatter_status(path)
+    return found_type
 
 
 def _is_ignored(relative_path: Path) -> bool:
