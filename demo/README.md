@@ -95,12 +95,13 @@ the finding disappears. All seven other findings are content-only and stable.
 ## Layout
 
 ```
-before/   instruction files only, as they usually grow
-after/    the same instructions after acting on katalint
-app/      a small but real Python service the instructions describe
-ab/       harness for running an agent against each instruction set
-capture/  the still image used in posts
-posts/    unpublished drafts
+before/     instruction files only, as they usually grow
+after/      the same instructions after acting on katalint
+app/        a small but real Python service the instructions describe
+ab/         harness for running an agent against each instruction set
+playground/ standalone browser demo of KTL101, KTL102, and KTL104
+capture/    the still image used in posts
+posts/      unpublished drafts
 ```
 
 `before/` and `after/` hold no source code. `app/` is the code: five modules,

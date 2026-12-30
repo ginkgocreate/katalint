@@ -27,6 +27,12 @@ def test_rule_ids_match_docs_package_docs_and_reporter_slugs() -> None:
     assert expected == set(package_doc_ids)
     assert expected == set(reporter_rule_ids)
 
+    for repo_doc in sorted((ROOT / "docs/rules").glob("KTL*.md")):
+        packaged_doc = ROOT / "src/katalint/rule_docs" / repo_doc.name
+        assert packaged_doc.read_text(encoding="utf-8") == repo_doc.read_text(
+            encoding="utf-8"
+        ), f"{packaged_doc} drifted from {repo_doc}"
+
 
 def _documented_active_rule_ids() -> list[str]:
     index = (ROOT / "docs/rules/index.md").read_text(encoding="utf-8")

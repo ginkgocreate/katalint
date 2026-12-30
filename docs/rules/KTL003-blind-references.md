@@ -27,14 +27,15 @@ Agent config files (AGENTS.md, AGENTS.override.md, CLAUDE.md,
 
 | Setting | Default |
 | --- | --- |
-| `VAGUE_PHRASES` | "the existing process", "existing style", "the style guide", "previous implementation", "as before", "the usual way", "follow the existing pattern", "the current approach", "like we did before", "既存の", "従来通り", "これまで通り", "いつもの" |
+| `VAGUE_PHRASES` | "the existing process", "existing style", "the style guide", "previous implementation", "as before", "the usual way", "follow the existing pattern", "the current approach", "like we did before", "既存のやり方", "既存の方法", "既存のパターン", "既存のルール", "既存の手順", "既存のスタイル", "既存の実装", "既存の構成", "既存のフロー", "既存の慣例", "従来通り", "これまで通り", "いつもの" |
 
-A line is only flagged when it contains one of these phrases (case-insensitive
+Fenced code blocks are ignored while preserving 1-based line numbers. A prose
+line is only flagged when it contains one of these phrases (case-insensitive
 substring match) AND none of the lines in its immediate window (the line
 itself, the line before, and the line after) contain a concrete anchor: an
 `http(s)://` URL, a markdown link (`[text](target)`), a backticked path or
 filename, a bare `word/word` path, a known file extension (`.md`, `.py`,
-`.ts`, etc.), the word "section" or a `§`/`##` marker, or an explanatory
+`.ts`, etc.), the word "section" or a `§`/inline `##` marker, or an explanatory
 clause ("because", "for example", "e.g.", "i.e.", "namely", "specifically").
 
 ## Rationale

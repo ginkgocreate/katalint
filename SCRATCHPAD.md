@@ -26,6 +26,10 @@
 - Fixed KTL104 file counting for tilde-fenced Markdown examples and documented
   both supported fence styles.
 - Refreshed AGENTS.md and CLAUDE.md with the rule-option validation contract.
+- Hardened practical rule accuracy and workflow discovery on
+  `fix/practical-hardening` (shared `_markdown.py` fence/heading helper,
+  path-based task/handoff inference, explicit unknown-file CLI warning, and
+  false-positive reductions across KTL002, KTL003, KTL004, and KTL101-KTL104).
 
 ## Findings
 
@@ -73,7 +77,5 @@
 - [QUESTION] The earlier `feature/pr3.4-prohibition-overload` branch implements
   `Prohibition Overload` as KTL004, but the locked v0 catalogue defines KTL004
   as `Init Fossilization`. Decide whether Prohibition Overload gets a later ID.
-- [DEBT] KTL101-KTL104 each implement Markdown fence handling separately.
-  Consider a shared parser helper after adding cross-rule behavior tests.
 - [DEBT] CI has no configured static lint or format check; evaluate adding Ruff
   in a separate maintenance PR.

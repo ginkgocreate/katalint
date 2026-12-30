@@ -84,12 +84,13 @@ humans and agents. Delegating to the config file is the correct pattern and must
 **not** be flagged -- the earlier version of this rule wrongly punished exactly
 that good pattern, and this revision fixes that false positive.
 
-### Known limitation: pyproject.toml is presence-only
+### pyproject.toml tool-section check
 
-The `pyproject.toml` check is **presence-only**: KTL002 does not inspect whether
-a relevant `[tool.*]` section is actually configured. It is not TOML-section
-aware, so a `pyproject.toml` with no linter/formatter section still counts toward
-condition (b).
+For `pyproject.toml`, KTL002 parses the file with `tomllib` and only counts it
+as a formatter/linter config when `[tool]` configures a known style/lint tool
+(such as `ruff`, `black`, `isort`, `flake8`, `autopep8`, `yapf`, `blue`,
+`pylint`, `docformatter`, or `mdformat`). A bare `[project]`-only
+`pyproject.toml` does not trigger KTL002.
 
 ## Bad
 
@@ -143,11 +144,10 @@ characters") does not match.
 
 ## Known limitations (v0)
 
-Prescriptive-directive detection is heuristic. It may miss unusual phrasings of a
-real style rule, and it may (rarely) match an operational rule that happens to
-resemble a style directive. The `pyproject.toml` check is presence-only and is
-not TOML-section aware. These heuristics are intended to be conservative and may
-be tightened in a later revision.
+Prescriptive-directive detection is heuristic (covering common English and
+Japanese directives outside fenced code blocks). It may miss unusual phrasings
+of a real style rule, and it may occasionally match an operational rule that
+resembles a style directive.
 
 ## Suggested remediation
 

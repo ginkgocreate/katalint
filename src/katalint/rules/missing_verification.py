@@ -6,6 +6,11 @@ from typing import ClassVar
 
 from katalint.discovery import TargetKind
 from katalint.findings import Finding, FindingCategory, FindingSeverity
+from katalint.rules._markdown import (
+    collect_headings,
+    iter_markdown_lines_with_fence,
+    strip_frontmatter_lines,
+)
 from katalint.rules.base import Rule
 
 RULE_ID = "KTL102"
@@ -16,34 +21,85 @@ _SUGGESTION = (
     "can be verified before it is considered done."
 )
 
-# Commands unambiguous enough to credit wherever they appear -- these strings do
-# not occur incidentally in prose, so a plain substring match is safe.
+# Commands unambiguous enough to credit wherever they appear affirmatively.
 _STRONG_COMMANDS: tuple[str, ...] = (
     "pytest",
     "npm test",
     "npm run",
+    "pnpm test",
+    "pnpm run",
     "yarn test",
+    "yarn jest",
+    "bun test",
+    "bun run",
+    "vitest",
+    "npx jest",
+    "playwright test",
+    "cypress run",
+    "deno test",
     "make test",
     "go test",
     "cargo test",
     "mvn test",
     "./gradlew",
+    "dotnet test",
+    "swift test",
+    "flutter test",
+    "mix test",
+    "bazel test",
+    "bundle exec rspec",
+    "rspec",
+    "phpunit",
+    "ruff check",
+    "ruff format",
+    "uv run ",
+    "uvx katalint",
+    "katalint check",
 )
 
 # Generic single words that also occur in ordinary prose ("Build the signup
-# page", "lint the copy"). These are credited ONLY when they appear inside a
-# command/code context so a bare prose mention does not satisfy the rule.
+# page", "lint the copy"). Credited ONLY inside a command/code context.
 _GENERIC_COMMANDS: tuple[str, ...] = (
     "build",
     "lint",
     "tsc",
     "typecheck",
+    "jest",
+    "mypy",
+    "pyright",
+    "ruff",
+    "eslint",
+    "biome",
+    "ctest",
+    "rubocop",
+    "golangci-lint",
+    "clippy",
 )
 
-# Toggles a fenced code block: ``` or ~~~ optionally followed by an info string.
-_FENCE_RE = re.compile(r"^\s*(?:```|~~~)")
-# Inline code spans: `...`.
+_NON_COMMAND_FENCE_LANGS: frozenset[str] = frozenset(
+    {
+        "markdown",
+        "md",
+        "text",
+        "txt",
+        "json",
+        "jsonc",
+        "yaml",
+        "yml",
+        "toml",
+        "html",
+        "css",
+        "xml",
+        "csv",
+        "diff",
+    }
+)
 _INLINE_CODE_RE = re.compile(r"`([^`]+)`")
+_PROSE_NEGATION_RE = re.compile(
+    r"(?:\b(?:do\s+not|don't|never|without|skip|avoid|no)\b"
+    r"|使わない|使用しない|実行しない|走らせない|不要|禁止)",
+    re.IGNORECASE,
+)
 
 
 class MissingVerificationRule(Rule):
@@ -58,15 +114,23 @@ class MissingVerificationRule(Rule):
         "Commands to run",
         "How to test",
         "Testing",
+        "Test Plan",
+        "Verification Steps",
+        "How to Verify",
         "検証",
         "コマンド",
+        "確認方法",
+        "確認手順",
+        "検証方法",
+        "検証手順",
+        "動作確認",
+        "テスト",
+        "テスト方法",
+        "テスト手順",
     )
 
-    # Unambiguous commands credited anywhere in the text.
     STRONG_COMMANDS: ClassVar[tuple[str, ...]] = _STRONG_COMMANDS
-    # Generic words credited only inside a command/code context.
     GENERIC_COMMANDS: ClassVar[tuple[str, ...]] = _GENERIC_COMMANDS
-    # Full vocabulary, retained for documentation/reference.
     COMMAND_VOCAB: ClassVar[tuple[str, ...]] = _STRONG_COMMANDS + _GENERIC_COMMANDS
 
     def check(self, file: Path) -> list[Finding]:
@@ -76,47 +140,51 @@ class MissingVerificationRule(Rule):
             return []
 
         text = raw.decode("utf-8", errors="replace")
-        verify_headings = {heading.lower() for heading in self.VERIFY_HEADINGS}
+        verify_headings = {heading.casefold() for heading in self.VERIFY_HEADINGS}
 
-        heading_present = False
+        if any(
+            heading.casefold() in verify_headings
+            for heading in collect_headings(text, normalize=True)
+        ):
+            return []
+
+        body_lines, _ = strip_frontmatter_lines(text.splitlines())
+        body_text = "\n".join(body_lines)
+
         command_context_parts: list[str] = []
-        in_fence = False
+        affirmative_prose_parts: list[str] = []
 
-        for line in text.splitlines():
-            if _FENCE_RE.match(line):
-                in_fence = not in_fence
+        for _, line, is_fenced, fence_lang in iter_markdown_lines_with_fence(body_text):
+            if is_fenced:
+                if (
+                    fence_lang is not None
+                    and fence_lang not in _NON_COMMAND_FENCE_LANGS
+                ):
+                    command_context_parts.append(line)
                 continue
 
-            if in_fence:
-                # Fenced code is command context; headings inside it are ignored.
-                command_context_parts.append(line)
-                continue
-
-            # Inline code spans are command context.
             for match in _INLINE_CODE_RE.finditer(line):
                 command_context_parts.append(match.group(1))
 
             stripped = line.strip()
-
-            # Shell/prompt lines are command context.
             if stripped.startswith("$"):
                 command_context_parts.append(stripped[1:])
+                continue
 
-            # ATX heading detection (only outside fenced code blocks). Strip
-            # both the leading `#` markers and any optional closing `#` sequence.
-            if stripped.startswith("#"):
-                heading = stripped.lstrip("#").strip().rstrip("#").strip()
-                if heading.lower() in verify_headings:
-                    heading_present = True
+            prose_without_code = _INLINE_CODE_RE.sub(" ", line)
+            if not _PROSE_NEGATION_RE.search(prose_without_code):
+                affirmative_prose_parts.append(prose_without_code)
 
-        lower_text = text.lower()
         command_context = "\n".join(command_context_parts).lower()
+        affirmative_prose = "\n".join(affirmative_prose_parts).lower()
 
-        strong_present = any(cmd in lower_text for cmd in self.STRONG_COMMANDS)
+        strong_present = any(
+            cmd in command_context or cmd in affirmative_prose
+            for cmd in self.STRONG_COMMANDS
+        )
         generic_present = any(cmd in command_context for cmd in self.GENERIC_COMMANDS)
-        command_present = strong_present or generic_present
 
-        if heading_present or command_present:
+        if strong_present or generic_present:
             return []
 
         return [

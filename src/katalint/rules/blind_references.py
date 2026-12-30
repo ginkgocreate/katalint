@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-import re
 from pathlib import Path
+import re
 from typing import ClassVar
 
 from katalint.findings import Finding, FindingCategory, FindingSeverity
+from katalint.rules._markdown import strip_fenced_code_blocks
 from katalint.rules.base import Rule
 
 RULE_ID = "KTL003"
@@ -26,7 +27,16 @@ class BlindReferencesRule(Rule):
         "follow the existing pattern",
         "the current approach",
         "like we did before",
-        "既存の",
+        "既存のやり方",
+        "既存の方法",
+        "既存のパターン",
+        "既存のルール",
+        "既存の手順",
+        "既存のスタイル",
+        "既存の実装",
+        "既存の構成",
+        "既存のフロー",
+        "既存の慣例",
         "従来通り",
         "これまで通り",
         "いつもの",
@@ -40,7 +50,12 @@ class BlindReferencesRule(Rule):
         r"\b[\w-]+\.(?:md|py|ts|tsx|js|jsx|json|ya?ml|toml|txt|rst|go|rb|java|sh|cfg|ini)\b",
         re.IGNORECASE,
     )
-    _SECTION_RE: ClassVar[re.Pattern[str]] = re.compile(r"section|§|##", re.IGNORECASE)
+    # Match inline section pointers (`see section 3`, `§2`, `see ## Setup`)
+    # without matching an ATX heading line itself (`^## Heading`).
+    _SECTION_RE: ClassVar[re.Pattern[str]] = re.compile(
+        r"\bsection\b|§|(?<!^)(?<!\n)(?<=\S\s)##",
+        re.IGNORECASE,
+    )
     _EXPLANATION_RE: ClassVar[re.Pattern[str]] = re.compile(
         r"(?:\b(?:because|for example|that is|namely|specifically)\b|(?<![A-Za-z])(?:e\.g\.|i\.e\.))",
         re.IGNORECASE,
@@ -58,14 +73,18 @@ class BlindReferencesRule(Rule):
 
     def check(self, file: Path) -> list[Finding]:
         try:
-            text = file.read_text(encoding="utf-8", errors="replace")
+            raw_text = file.read_text(encoding="utf-8", errors="replace")
         except OSError:
             return []
 
+        # Blank out fenced code blocks while preserving 1-based line numbers.
+        text = strip_fenced_code_blocks(raw_text, keep_blank_lines=True)
         lines = text.splitlines()
         findings: list[Finding] = []
 
         for i, line in enumerate(lines):
+            if not line.strip():
+                continue
             line_num = i + 1
             lowered_line = line.lower()
             is_candidate = any(

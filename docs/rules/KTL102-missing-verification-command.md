@@ -23,38 +23,39 @@ A task packet passes if it contains an ATX Markdown heading whose text matches
 one of these headings case-insensitively after the leading `#` markers are
 stripped:
 
-- `Verification`
+- `Verification` / `Verification Steps` / `How to Verify`
 - `Commands to run`
-- `How to test`
-- `Testing`
-- `検証`
+- `How to test` / `Testing` / `Test Plan`
+- `検証` / `検証方法` / `検証手順`
 - `コマンド`
+- `確認方法` / `確認手順` / `動作確認`
+- `テスト` / `テスト方法` / `テスト手順`
+
+Optional leading section numbers (e.g. `## 2. 確認方法:`), trailing colons, and
+Setext headings are also recognized.
 
 A task packet also passes if it names a recognized command, case-insensitively.
 The vocabulary is split into two groups so that ordinary prose does not falsely
 satisfy the rule:
 
-Unambiguous commands are credited wherever they appear (they do not occur
-incidentally in prose):
+Unambiguous commands are credited wherever they appear affirmatively (negated
+prose mentions such as "do not run pytest" or "pytestは使わない" are ignored):
 
-- `pytest`
-- `npm test`
-- `npm run`
-- `yarn test`
-- `make test`
-- `go test`
-- `cargo test`
-- `mvn test`
-- `./gradlew`
+- `pytest`, `uv run `, `ruff check`, `ruff format`
+- `npm test`, `npm run`, `pnpm test`, `pnpm run`, `yarn test`, `yarn jest`, `bun test`, `bun run`
+- `vitest`, `npx jest`, `playwright test`, `cypress run`, `deno test`
+- `make test`, `go test`, `cargo test`, `mvn test`, `./gradlew`
+- `dotnet test`, `swift test`, `flutter test`, `mix test`, `bazel test`
+- `bundle exec rspec`, `rspec`, `phpunit`
+- `uvx katalint`, `katalint check`
 
 Generic single words are credited only when they appear in a command context --
-inside a fenced code block, an inline code span (`` `...` ``), or on a shell
-(`$`-prefixed) line -- never as a bare word in prose:
+inside a runnable fenced code block, an inline code span (`` `...` ``), or on a
+shell (`$`-prefixed) line -- never as a bare word in prose:
 
-- `build`
-- `lint`
-- `tsc`
-- `typecheck`
+- `build`, `lint`, `tsc`, `typecheck`
+- `jest`, `mypy`, `pyright`, `ruff`, `eslint`, `biome`
+- `ctest`, `rubocop`, `golangci-lint`, `clippy`
 
 For example, a task titled `# Build the signup page` with no verification
 section is still flagged, because `build` is only prose there. `` Run `tsc
