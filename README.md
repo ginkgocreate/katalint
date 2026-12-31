@@ -19,6 +19,10 @@ Status: released on PyPI. The CLI can discover targets, run the active
 deterministic rules, load `katalint.yml`, apply inline suppressions, and use a
 baseline file.
 
+- One-page overview: [`docs/concept.md`](docs/concept.md)
+- Interactive browser playground (Japanese, 3 task-packet rules):
+  <https://ginkgocreate.github.io/katalint/>
+
 ## What it is
 
 katalint is a CI-friendly linter for the Markdown files and workflow documents
